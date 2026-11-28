@@ -100,11 +100,13 @@ Phần [đối chiếu tính năng với MoMo, ScamShield Singapore và Stripe](
 
 ### Mô phỏng Thanh khoản Nhuộm Mực Số
 
-Trong ví người dùng, mở **Túi mực số**. Giữ hai tín hiệu mặc định (cuộc gọi lạ và chia sẻ màn hình) rồi chuyển 3 triệu đồng từ A sang B. Điểm 65 đưa giao dịch vào vùng theo dấu. B có sẵn 1 triệu đồng nên 75% trong 4 triệu đồng hiển thị được đánh dấu. Chia đều sang năm ví, mỗi ví nhận 800.000 đồng, gồm 600.000 đồng được đánh dấu. Chọn C và thử thanh toán tại cửa hàng. Radar chặn lệnh, ghi lại các nhánh liên quan và trả 3 triệu đồng đang giữ cho A.
+Đăng nhập `user_demo`, mở **Túi mực số** và chuyển 3 triệu đồng mô phỏng với hai tín hiệu mặc định. Người gửi theo dõi giao dịch của mình và có thể bấm **Tôi bị ép chuyển tiền**. Đăng nhập `friend_demo` ở tab riêng để xem khoản đến cùng trạng thái thanh toán. Ví người nhận trong các lượt mới là `friend_demo`; nếu chính tài khoản này gửi thì người nhận là `user_demo`.
 
-Thử một phiên khác và nhấn **Tôi bị ép chuyển tiền**. Hệ thống dừng luân chuyển và giữ tiền chờ xác minh. **Tua 24 giờ** cũng đưa giao dịch đang theo dấu vào trạng thái này. Tại Radar, người trình diễn có thể đóng vai nhân viên xác nhận lừa đảo để hoàn tiền hoặc xác nhận giao dịch hợp lệ để thanh toán cho các ví đang giữ số dư. Với giao dịch chấm dưới 50 điểm, tiền được chuyển bình thường. Trên 85 điểm, hệ thống chặn lệnh trước khi trừ tiền.
+Trong tab riêng, đăng nhập bằng tài khoản nhân viên được giao rồi mở **Radar dòng tiền → Hồ sơ Radar được giao**. Chỉ người phụ trách được xem sơ đồ, xuất dữ liệu hoặc xác minh. Khi đang theo dấu, thử chia từ B sang năm ví rồi thử thanh toán từ C tại cửa hàng. Quay lại tab người gửi để xem số tiền hoàn. Nếu người gửi đã báo bị ép chuyển, nhân viên xác minh hồ sơ trước khi chọn hoàn hoặc thanh toán.
 
-Mỗi phiên có một người gửi và một khoản được theo dấu. Các quy tắc được tính trên tín hiệu giả lập, làm tròn số tiền đến đồng. Điểm dùng để minh họa quyết định, chưa được hiệu chuẩn trên dữ liệu thực tế. SQLite lưu trạng thái sau mỗi thao tác. Radar cập nhật qua kênh sự kiện SSE hiện có của ScamShield. Hạn 24 giờ được kiểm tra khi đọc hoặc ghi. Bài trình diễn chỉ áp dụng cho các ví nội bộ mô phỏng. Thu hồi dựa vào tiền còn giữ tại nguồn.
+Trong **Trợ lý AI**, chọn khoản tiền đến đáng ngờ, gửi ảnh hoặc tin nhắn rồi chọn **Thử chuyển trả với Túi mực số** để mở giao dịch mô phỏng liên kết với hồ sơ. Từ **Các lượt đã chuyển**, mở lại cuộc trò chuyện hoặc báo bị ép chuyển cho từng khoản. Nhân viên có thể mở hồ sơ AI từ Radar. Nếu nhân viên kết luận nguy hiểm, hệ thống chặn chuyển trả gắn với khoản tiền đến đó. Khoản đã thanh toán có thể được chọn trong Trợ lý để gửi tra soát.
+
+**Bắt đầu phiên mới** cho phép thử lượt khác ngay cả khi lượt cũ đang được xác minh. Mỗi lượt có số dư mô phỏng riêng và vẫn xuất hiện trong danh sách sau khi bắt đầu lượt tiếp theo. Hồ sơ Radar gắn với hồ sơ AI ưu tiên cùng nhân viên được giao. Các lượt độc lập mới mặc định về nhân viên demo đầu tiên để dễ kiểm tra song song. SQLite lưu trạng thái sau mỗi thao tác và Radar cập nhật qua kênh sự kiện SSE. Thu hồi dựa vào tiền còn giữ tại nguồn.
 
 ### Huấn luyện lại mô hình (tùy chọn)
 

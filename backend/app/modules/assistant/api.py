@@ -34,7 +34,7 @@ def _txn_for(db: Session, user: User, txn_id: int | None) -> Transaction:
         ).scalar_one_or_none()
     else:
         txn = db.get(Transaction, txn_id)
-    if txn is None or txn.receiver_id != user.id:  # chỉ giao dịch đến của chính người dùng
+    if txn is None or user.id not in (txn.receiver_id, txn.sender_id):
         raise HTTPException(404, "Không tìm thấy giao dịch")
     return txn
 
@@ -132,7 +132,7 @@ async def chat(
                    meta_json=json.dumps(meta, ensure_ascii=False)))
     db.commit()
 
-    ci, lookup = service.build_input(db, txn)
+    ci, lookup = service.build_input(db, txn, user.id)
     result = risk.score(ci)
     case = cases.open_case_for(db, user.id, txn.id)
     if result.level == "high" or case is not None:
@@ -188,17 +188,16 @@ class CaseIn(BaseModel):
 
 @escalation_router.post("/cases", status_code=201)
 def create_case(body: CaseIn, user: User = Depends(user_only), db: Session = Depends(get_db)):
-    """Chỉ cho giao dịch đến của chính người dùng."""
-    txn = db.get(Transaction, body.txn_id)
-    if txn is None or txn.receiver_id != user.id:
-        raise HTTPException(404, "Không tìm thấy giao dịch")
+    txn = _txn_for(db, user, body.txn_id)
     evidence = None
     if attempt := body.return_attempt:
+        if txn.receiver_id != user.id:
+            raise HTTPException(404, "Không tìm thấy khoản tiền đến.")
         recipient = wallet.find_recipient(db, attempt.to_phone)
         if recipient is None:
             raise HTTPException(404, "Không tìm thấy người nhận")
         check = wallet.compare_return(db, user, txn.id, recipient)
-        if recipient.id == user.id or not check["recipient_mismatch"]:
+        if check is None or recipient.id == user.id or not check["recipient_mismatch"]:
             raise HTTPException(400, "Không có chênh lệch người nhận cần báo trong lần kiểm tra này")
         amount = f"{attempt.amount:,}".replace(",", ".")
         evidence = cases.Evidence(
@@ -207,7 +206,7 @@ def create_case(body: CaseIn, user: User = Depends(user_only), db: Session = Dep
             f"Người dùng dự định chuyển {amount}đ cho {recipient.name} ({mask_phone(recipient.phone)}). "
             "Hệ thống không cho xác nhận chuyển trả theo giao dịch này.",
         )
-    ci, _ = service.build_input(db, txn)
+    ci, _ = service.build_input(db, txn, user.id)
     case = service.escalate(db, user, txn, risk.score(ci), return_check=evidence)
     return {"id": case.id, "status": case.status, "risk_level": case.risk_level, "shift": case.shift}
 

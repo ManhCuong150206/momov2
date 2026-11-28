@@ -4,5 +4,6 @@ Phụ thuộc mọi module (chỉ dùng API công khai của chúng). Không mod
 """
 from app.modules.demo import seed
 from app.modules.demo.api import router
+from app.modules.demo.dye import migrate_dye_runs
 
 __all__ = ["router", "seed"]

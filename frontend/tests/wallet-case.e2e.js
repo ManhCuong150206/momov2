@@ -127,15 +127,27 @@ async (page) => {
   completed.push("Kiểm tra tiến độ và biên lai trên điện thoại, dark mode ở 390 và 320 px");
   await button(page, "Túi mực số").click();
   await button(page, "Chuyển cho B").click();
-  await visible(text(page, "Đang theo dấu"));
-  await button(page, "Chia từ B sang 5 ví").click();
-  await visible(page.getByRole("status").filter({hasText:"Ví C đang có 800.000đ"}));
-  assert(await page.getByLabel("Ví nguồn").inputValue() === "C", "Sau khi chia hết ví B, phải chọn sẵn ví C có tiền.");
-  assert(await page.getByLabel("Ví đích").inputValue() !== "C", "Hai đầu chuyển tiếp phải khác nhau.");
-  await page.getByLabel("Nơi rút hoặc thanh toán").selectOption("Cửa hàng");
-  await button(page, "Thử thanh toán ra ngoài").click();
+  await visible(text(page, "Đã ghi nhận giao dịch"));
+  assert(await button(page, "Chia từ B sang 5 ví").count() === 0, "Người gửi không được điều khiển Radar.");
+  async function openRadar(role, number) {
+    const investigator = await page.context().newPage();
+    await investigator.goto(base);
+    await button(investigator, role).click();
+    await button(investigator, "Đăng nhập").click();
+    await button(investigator, "Radar dòng tiền").click();
+    await button(investigator, `Mở Radar #${number}`).click();
+    return investigator;
+  }
+  const radar = await openRadar("Nhân viên 1", 1);
+  await button(radar, "Chia từ B sang 5 ví").click();
+  await visible(radar.getByRole("status").filter({hasText:"Ví C đang có 800.000đ"}));
+  await radar.getByLabel("Nơi rút hoặc thanh toán").selectOption("Cửa hàng");
+  await button(radar, "Thử thanh toán ra ngoài").click();
+  await visible(text(radar, "G · khóa"));
+  await radar.close();
+  await page.bringToFront();
   await visible(text(page, "Đã hoàn tiền"));
-  await visible(text(page, "G · khóa"));
+  assert(await text(page, "G · khóa").count() === 0, "Không tiết lộ ví bị khóa cho người gửi.");
   assert(await page.evaluate(() => document.documentElement.scrollWidth) === 320, "Màn hình túi mực bị tràn ngang.");
   completed.push("Ký quỹ, chia 5 nhánh, chặn cổng cửa hàng và hoàn tiền trong mô phỏng");
   await button(page, "Bắt đầu phiên mới").click();
@@ -143,7 +155,11 @@ async (page) => {
   await button(page, "Tôi bị ép chuyển tiền").click();
   await visible(text(page, "Đang chờ xác minh"));
   assert(await button(page, "Chuyển tiếp").count() === 0, "Phải dừng luân chuyển khi đang xác minh.");
-  await button(page, "Xác nhận giao dịch hợp lệ").click();
+  const secondRadar = await openRadar("Nhân viên 1", 2);
+  await button(secondRadar, "Xác nhận giao dịch hợp lệ").click();
+  await visible(text(secondRadar, "Đã thanh quyết toán"));
+  await secondRadar.close();
+  await page.bringToFront();
   await visible(text(page, "Đã thanh quyết toán"));
   completed.push("Báo bị ép chuyển, giữ quỹ chờ kiểm tra và thanh toán khi xác minh hợp lệ");
   await button(page, "Tổng quan").click();
@@ -159,5 +175,12 @@ async (page) => {
   await button(page, `Xem giao dịch #${incomingResult.txn_id}`).click();
   await visible(page.getByRole("heading", {name:"Cảnh báo người lạ",exact:true}));
   completed.push("Khoản tiền lạ đến khi đang nhập giữ nguyên bản nháp cho đến khi người dùng chọn xem");
+  await button(page, "Thử chuyển trả với Túi mực số").click();
+  await button(page, "Bắt đầu phiên mới").click();
+  await button(page, "Chuyển trả có bảo vệ").click();
+  await button(page, "Hỏi AI về lượt #3").click();
+  await button(page, "Tôi bị ép chuyển tiền · #3").click();
+  await visible(text(page, "Đang chờ xác minh"));
+  completed.push("Mở Túi mực số từ giao dịch đang chat và gửi báo cáo từ khung trò chuyện");
   return completed;
 }

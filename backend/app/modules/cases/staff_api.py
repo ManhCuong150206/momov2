@@ -15,7 +15,7 @@ from app.modules.cases import shift_assign
 from app.modules.cases.models import Case, CaseAction, CaseEvidence
 from app.modules.identity import User, require_role
 from app.modules.notifications import Message
-from app.modules.wallet import Transaction
+from app.modules.wallet import Transaction, block_return
 from app.shared.db import get_db
 
 router = APIRouter(prefix="/staff", tags=["staff"])
@@ -36,7 +36,7 @@ def _get_case(db: Session, staff: User, case_id: int) -> Case:
 
 def _summary(db: Session, c: Case) -> dict:
     txn = db.get(Transaction, c.txn_id)
-    sender, victim = db.get(User, txn.sender_id), db.get(User, c.user_id)
+    sender, victim = db.get(User, txn.receiver_id if txn.sender_id == c.user_id else txn.sender_id), db.get(User, c.user_id)
     wait = int((datetime.now(timezone.utc) - _aware(c.created_at)).total_seconds() // 60)
     return {
         "id": c.id, "status": c.status, "decision": c.decision, "risk_level": c.risk_level, "risk_score": c.risk_score,
@@ -68,7 +68,7 @@ def case_detail(case_id: int, staff: User = Depends(staff_only), db: Session = D
         audit.log_action(db, case.id, staff.id, "open", "Mở ca")
         audit.changed(case)
     txn = db.get(Transaction, case.txn_id)
-    sender, victim = db.get(User, txn.sender_id), db.get(User, case.user_id)
+    sender, victim = db.get(User, txn.receiver_id if txn.sender_id == case.user_id else txn.sender_id), db.get(User, case.user_id)
     evidence = [
         {"id": e.id, "type": e.type, "content": e.content_or_path if e.type in {"text", "return_mismatch"} else None,
          "ocr_text": e.ocr_text, "cnn_label": e.cnn_label}
@@ -116,7 +116,7 @@ def phone(phone: str, staff: User = Depends(staff_only), db: Session = Depends(g
 def case_graph(case_id: int, staff: User = Depends(staff_only), db: Session = Depends(get_db)):
     case = _get_case(db, staff, case_id)
     txn = db.get(Transaction, case.txn_id)
-    return risk.case_graph(db, txn.sender_id, case.user_id)
+    return risk.case_graph(db, txn.receiver_id if txn.sender_id == case.user_id else txn.sender_id, case.user_id)
 
 
 class DecisionIn(BaseModel):
@@ -138,7 +138,9 @@ def decide(case_id: int, body: DecisionIn, staff: User = Depends(staff_only), db
     txn = db.get(Transaction, case.txn_id)
     case.decision, case.status = body.decision, "done"
     if body.decision == "dangerous":
-        sender = db.get(User, txn.sender_id)
+        sender = db.get(User, txn.receiver_id if txn.sender_id == case.user_id else txn.sender_id)
+        if txn.receiver_id == case.user_id:
+            block_return(db, txn.id)
         sender.flagged, sender.flagged_at = True, datetime.now(timezone.utc)
         text = body.message.strip() or DEFAULT_DANGEROUS_MSG
         db.add(Message(from_id=staff.id, to_id=case.user_id, text=text))
@@ -174,7 +176,7 @@ def send_message(case_id: int, body: MessageIn, staff: User = Depends(staff_only
 def export_case(case_id: int, format: str = "json", staff: User = Depends(staff_only), db: Session = Depends(get_db)):
     case = _get_case(db, staff, case_id)
     txn = db.get(Transaction, case.txn_id)
-    sender = db.get(User, txn.sender_id)
+    sender = db.get(User, txn.receiver_id if txn.sender_id == case.user_id else txn.sender_id)
     txs = db.execute(
         select(Transaction).where(or_(Transaction.sender_id == sender.id, Transaction.receiver_id == sender.id)).order_by(Transaction.id)
     ).scalars().all()

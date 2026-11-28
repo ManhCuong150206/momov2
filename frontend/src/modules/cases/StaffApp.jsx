@@ -4,6 +4,7 @@ import { useLive } from "../../shared/useLive.js";
 import { RiskCard } from "../assistant/Chat.jsx";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Inbox, ListFilter, ShieldAlert } from "lucide-react";
 import { Empty, Layout } from "../../shared/Layout.jsx";
+import { AssignedRadar } from "../wallet/DyeLab.jsx";
 
 const SHIFTS = [
   ["", "Tất cả ca"],
@@ -273,6 +274,7 @@ function CaseDetail({ id, onBack, onChanged }) {
 }
 
 export default function StaffApp({ me, onLogout }) {
+  const [tab, setTab] = useState("cases");
   const [shift, setShift] = useState("");
   const [status, setStatus] = useState("");
   const [data, setData] = useState(null);
@@ -313,7 +315,8 @@ export default function StaffApp({ me, onLogout }) {
   ];
 
   return (
-    <Layout me={me} nav={[{ id: "cases", label: "Hàng đợi ca", icon: Inbox }]} active="cases" onNavigate={() => setOpen(null)} onLogout={onLogout} title={open ? `Ca #${open}` : "Hàng đợi ca"} staff>
+    <Layout me={me} nav={[{ id: "cases", label: "Hàng đợi ca", icon: Inbox }, {id:"radar",label:"Radar dòng tiền",icon:ShieldAlert}]} active={tab} onNavigate={next => {setTab(next); setOpen(null);}} onLogout={onLogout} title={tab === "radar" ? "Radar dòng tiền" : open ? `Ca #${open}` : "Hàng đợi ca"} staff>
+      {tab === "radar" ? <AssignedRadar onOpenCase={id=>{setOpen(id); setTab("cases");}}/> : <>
       <div className="page-heading">
         <div><h1>{open ? `Chi tiết ca #${open}` : "Hàng đợi xử lý"}</h1><p className="muted">{open ? "Đối chiếu bằng chứng và kết luận ca." : "Theo dõi giao dịch cần xác minh theo ca trực."}</p></div>
         <span className="shift-pill"><Clock3 size={15} /> Ca trực hiện tại · {currentShift}</span>
@@ -345,6 +348,7 @@ export default function StaffApp({ me, onLogout }) {
             </table>
           </div>}
         </section>
+      </>}
       </>}
     </Layout>
   );

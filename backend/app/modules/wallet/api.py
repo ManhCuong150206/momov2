@@ -73,6 +73,8 @@ def _return_check(db: Session, user: User, body: TransferIn, receiver: User) -> 
     check = service.compare_return(db, user, body.return_txn_id, receiver)
     if check is None:
         raise HTTPException(404, "Không tìm thấy giao dịch đến")
+    if service.return_is_blocked(db, body.return_txn_id):
+        raise HTTPException(409, "Nhân viên đã chặn chuyển trả cho giao dịch này.")
     return check
 
 

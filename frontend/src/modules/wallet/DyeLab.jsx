@@ -26,9 +26,10 @@ function FlowMap({ state }) {
   </svg>;
 }
 
-export default function DyeLab() {
+function DyeView({caseId, origin, onOpenCase}) {
+  const path = caseId ? `/demo/dye/staff/${caseId}` : "/demo/dye";
   const [s, set] = useState(null), [error, setError] = useState("");
-  const [flags, setFlags] = useState(defaults), [amount, setAmount] = useState("3.000.000");
+  const [flags, setFlags] = useState(defaults), [amount, setAmount] = useState(() => origin ? vnd(Math.min(origin.amount, 5_000_000)).replace("đ", "") : "3.000.000");
   const [note, setNote] = useState("Phí hồ sơ"), [src, source] = useState("B"), [dst, target] = useState("C");
   const [value, setValue] = useState("100.000"), [gate, gateway] = useState("ATM");
   const sending = useRef(false), [busy, setBusy] = useState(false);
@@ -36,10 +37,10 @@ export default function DyeLab() {
     set(previous => previous && previous.version > next.version ? previous : next);
   }
   async function load() {
-    try { sync(await api.get("/demo/dye")); setError(""); } catch (e) { setError(e.message); }
+    try { sync(await api.get(path)); setError(""); } catch (e) { setError(e.message); }
   }
   useLive(["dye_changed", "ready", "resync"], (_, data) => {
-    if (!data?.version || !s || data.version > s.version) load();
+    if (!caseId || !data?.case_id || data.case_id === caseId) load();
   });
   useEffect(() => { load(); }, []);
   useEffect(() => {
@@ -53,13 +54,13 @@ export default function DyeLab() {
       setError("Nhập số tiền từ 1đ đến 5.000.000đ."); return;
     }
     sending.current = true; setBusy(true); setError("");
-    try { sync(await api.post("/demo/dye", { action, version: s.version, ...extra })); }
+    try { sync(await api.post(path, { action, version: s.version, ...extra })); }
     catch (e) { await load(); setError(e.message); }
     finally { sending.current = false; setBusy(false); }
   }
   if (!s) return <p role="status">{error || "Đang tải sổ cái mô phỏng…"} {error && <button onClick={load}>Thử lại</button>}</p>;
   const active = s.phase === "active", ready = s.phase === "ready";
-  const peers = Object.keys(s.wallets);
+  const peers = Object.keys(s.wallets || {});
   const funded = peers.filter(k => s.wallets[k].clean + s.wallets[k].shadow > 0);
   const from = funded.includes(src) ? src : funded[0];
   const destinations = peers.filter(k => k !== from);
@@ -69,10 +70,10 @@ export default function DyeLab() {
     const a = document.createElement("a"); a.href = url; a.download = "scamshield-dong-tien.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <><p role="status"><strong>{phases[s.phase]}</strong>{s.score != null && ` · Điểm mô phỏng ${s.score}/100`}</p>
+  return <><p role="status"><strong>{!caseId && active ? "Đã ghi nhận giao dịch" : phases[s.phase]}</strong>{s.score != null && ` · Điểm mô phỏng ${s.score}/100`}</p>
     {error && <p role="alert" className="error">{error}</p>}
-    <div className="dye-grid">
-      <section className="card"><h2>Ví người gửi A</h2><p>Số dư <strong>{vnd(s.balance)}</strong></p>
+    <div className={caseId ? "dye-grid" : ""}>
+      {!caseId && <section className="card"><h2>Giao dịch của bạn</h2><p>Số dư mô phỏng <strong>{vnd(s.balance)}</strong></p>
         {ready ? <fieldset disabled={busy}><legend>Thử chuyển tiền</legend>
           <p>{flags.unknown_call && flags.sharing ? "A đang nghe cuộc gọi lạ và chia sẻ màn hình. " : ""}Bấm Chuyển cho B để xem ví xử lý khoản tiền này như thế nào.</p>
           <details><summary>Thay đổi tình huống mẫu</summary>
@@ -81,14 +82,17 @@ export default function DyeLab() {
           </details>
           <label>Số tiền gửi<input value={amount} inputMode="numeric" onChange={e=>setAmount(e.target.value)}/></label>
           <label>Nội dung giao dịch<input value={note} maxLength={100} onChange={e=>setNote(e.target.value)}/></label>
-          <button onClick={()=>act("start",{...flags,amount:parseVnd(amount),note})}>Chuyển cho B</button>
+          {origin && <p>Gắn với khoản đến #{origin.id} từ {origin.counterparty_name}.</p>}
+          <button onClick={()=>act("start",{...flags,amount:parseVnd(amount),note,txn_id:origin?.id})}>{origin ? "Chuyển trả có bảo vệ" : "Chuyển cho B"}</button>
         </fieldset> : <p>{s.phase === "blocked" ? "Lệnh chuyển đã bị chặn trước khi trừ tiền." : "Đã ghi nhận giao dịch chuyển cho B."}</p>}
         {s.transfer_note && <p>Nội dung: {s.transfer_note}</p>}
         {active && <button disabled={busy} onClick={()=>act("report")}>Tôi bị ép chuyển tiền</button>}
         {s.phase === "review" && <p>Tiền gốc đang được giữ. Bạn có thể kết thúc cuộc gọi và liên hệ hỗ trợ qua ứng dụng.</p>}
-        {s.phase === "recovered" && s.settlement && <p>Đã hoàn vào ví A: <strong>{vnd(s.settlement.amount)}</strong></p>}
-      </section>
-      <section className="card"><h2>Ví nhận và trung gian</h2>
+        {s.amount > 0 && <p>Số tiền chuyển: {vnd(s.amount)}</p>}
+        {s.phase === "recovered" && <p>Đã hoàn vào ví của bạn: <strong>{vnd(s.refunded)}</strong></p>}
+        {!ready && <button className="secondary" disabled={busy} onClick={()=>act("reset")}>Bắt đầu phiên mới</button>}
+      </section>}
+      {caseId && <><section className="card"><h2>Ví nhận và trung gian</h2>
         <table><thead><tr><th>Ví</th><th>Số dư hiển thị</th></tr></thead><tbody>{peers.map(k=><tr key={k}><td>{k}{s.locked.includes(k) && " · khóa"}</td><td>{vnd(s.wallets[k].clean+s.wallets[k].shadow)}</td></tr>)}</tbody></table>
         {active && <fieldset disabled={busy}><legend>Luân chuyển trong ví</legend>
           {s.wallets.B.clean + s.wallets.B.shadow >= 5 && <button onClick={()=>act("split")}>Chia từ B sang 5 ví</button>}
@@ -102,6 +106,7 @@ export default function DyeLab() {
         </fieldset>}
       </section>
       <section className="card"><h2>Radar dòng tiền</h2><p>Tiền gốc đang được giữ <strong>{vnd(s.escrow)}</strong></p>
+        {s.linked_case_id && <button className="link" onClick={()=>onOpenCase(s.linked_case_id)}>Xem hồ sơ AI #{s.linked_case_id}</button>}
         {s.taint_id && <div className="small">Mã theo dấu · <code>{s.taint_id}</code></div>}
         {s.guardian_alert && <p>Đã tạo cảnh báo giám hộ trong mô phỏng.</p>}
         <FlowMap state={s}/>
@@ -115,7 +120,55 @@ export default function DyeLab() {
           <button onClick={()=>act("recover")}>Xác nhận lừa đảo và hoàn tiền</button>
           <button className="secondary" onClick={()=>act("verify")}>Xác nhận giao dịch hợp lệ</button>
         </fieldset>}
-        {!ready && <div className="dye-actions"><button className="secondary" onClick={download}>Xuất bản đồ JSON</button><button className="link" disabled={busy} onClick={()=>act("reset")}>Bắt đầu phiên mới</button></div>}
-      </section>
+        <button className="secondary" onClick={download}>Xuất bản đồ JSON</button>
+      </section></>}
     </div></>;
+}
+
+export function AssignedRadar({onOpenCase}) {
+  const [rows, setRows] = useState(null), [id, select] = useState(null), [error, setError] = useState("");
+  async function load() {
+    try { setRows(await api.get("/demo/dye/staff")); setError(""); } catch (e) { setError(e.message); }
+  }
+  useEffect(() => { load(); }, []);
+  useLive(["dye_changed", "ready", "resync"], load);
+  if (id) return <><button className="link" onClick={()=>select(null)}>← Hồ sơ được giao</button><h1>Hồ sơ Radar #{id}</h1><DyeView key={id} caseId={id} onOpenCase={onOpenCase}/></>;
+  return <section className="card"><h2>Hồ sơ Radar được giao</h2>
+    {error && <p role="alert">{error} <button onClick={load}>Thử lại</button></p>}
+    {!rows && !error && <p>Đang tải…</p>}
+    {rows?.length === 0 && <p>Bạn chưa được giao hồ sơ theo dấu dòng tiền.</p>}
+    {rows?.map(row=><p key={row.id}>{row.sender} · {phases[row.phase]} <button onClick={()=>select(row.id)}>Mở Radar #{row.id}</button></p>)}
+  </section>;
+}
+
+export default function DyeLab({origin, onOpenChat}) {
+  const [receipts, setReceipts] = useState([]), [error, setError] = useState("");
+  const [sent, setSent] = useState([]), [reporting, setReporting] = useState(false);
+  async function load() {
+    try {
+      const [received, transfers] = await Promise.all([api.get("/demo/dye/received"), api.get("/demo/dye/sent")]);
+      setReceipts(received);
+      setSent(transfers);
+    } catch(e) { setError(e.message); }
+  }
+  useEffect(()=>{load();}, []);
+  useLive(["dye_received","dye_changed","ready","resync"],load);
+  async function report(row) {
+    setReporting(true);
+    setError("");
+    try { await api.post(`/demo/dye/sent/${row.id}/report`, {action:"report",version:row.version}); }
+    catch(e) { setError(e.message); }
+    finally { await load(); setReporting(false); }
+  }
+  const labels = {pending:"Đang chờ thanh toán", settled:"Đã thanh toán", reversed:"Đã hoàn cho người gửi"};
+  return <><DyeView origin={origin}/>{error && <p role="alert">{error} <button onClick={()=>{setError(""); load();}}>Thử lại</button></p>}
+    {sent.length > 0 && <section className="card"><h2>Các lượt đã chuyển</h2>
+      {sent.map(row=><div key={row.id}><p>#{row.id} · {vnd(row.amount)} · {row.phase === "active" ? "Đã ghi nhận" : phases[row.phase]}</p>
+        {row.txn_id && <button className="link" onClick={()=>onOpenChat(row.txn_id)}>Hỏi AI về lượt #{row.id}</button>}
+        {row.phase === "active" && <button className="secondary" disabled={reporting} onClick={()=>report(row)}>Báo bị ép chuyển lượt #{row.id}</button>}
+      </div>)}
+    </section>}
+    {receipts.length > 0 && <section className="card"><h2>Khoản chuyển đến ví của bạn</h2>
+      {receipts.map(r=><p key={r.receipt}>#{r.receipt} · {vnd(r.amount)} · {labels[r.status]}</p>)}
+    </section>}</>;
 }

@@ -6,6 +6,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.shared.db import Base, utcnow
 
 
+class BlockedReturn(Base):
+    __tablename__ = "blocked_returns"
+    original_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), primary_key=True)
+
+
 class Contact(Base):
     __tablename__ = "contacts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

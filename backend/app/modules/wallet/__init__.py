@@ -5,7 +5,7 @@ Phát sự kiện: events.TRANSACTION_CREATED. Đẩy realtime: txn_incoming, wa
 """
 from app.modules.wallet.api import router
 from app.modules.wallet.models import Contact, Friend, Transaction
-from app.modules.wallet.service import compare_return, create_transaction, find_recipient
+from app.modules.wallet.service import block_return, compare_return, create_transaction, find_recipient, return_is_blocked
 from app.modules.wallet.stranger_rules import CONDITION_KEYS
 
 __all__ = ["router", "Contact", "Friend", "Transaction", "compare_return", "create_transaction",

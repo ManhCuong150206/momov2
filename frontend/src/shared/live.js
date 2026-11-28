@@ -11,7 +11,7 @@ import { api, session } from "./api.js";
 
 const POLL_MS = 15000;
 const MAX_SSE_FAILURES = 3;
-const EVENTS = ["notification", "txn_incoming", "wallet_changed", "case_changed", "queue_changed", "dye_changed", "reset", "ready"];
+const EVENTS = ["notification", "txn_incoming", "wallet_changed", "case_changed", "queue_changed", "dye_changed", "dye_received", "reset", "ready"];
 
 const listeners = new Map();
 let es = null;

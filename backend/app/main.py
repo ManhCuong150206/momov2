@@ -29,6 +29,7 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as db:
         if db.query(identity.User).count() == 0:
             demo.seed.seed(db)
+        demo.migrate_dye_runs(db)
     ml = risk.ml_models
     try:  # nạp trước mô hình để lần chat đầu không chậm
         if ml.models_available():

@@ -2,12 +2,13 @@
 import json
 
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from app.modules import notifications
 from app.modules.identity import User
 from app.modules.wallet import stranger_rules
-from app.modules.wallet.models import LinkedReturn, Transaction
+from app.modules.wallet.models import BlockedReturn, LinkedReturn, Transaction
 from app.shared import config, events
 from app.shared.security import mask_phone
 
@@ -44,6 +45,14 @@ class ReturnLimitExceeded(Exception):
     pass
 
 
+def block_return(db: Session, txn_id: int) -> None:
+    db.execute(insert(BlockedReturn).values(original_id=txn_id).on_conflict_do_nothing())
+
+
+def return_is_blocked(db: Session, txn_id: int) -> bool:
+    return db.get(BlockedReturn, txn_id) is not None
+
+
 def create_transaction(db: Session, sender: User, receiver: User, amount: int, note: str = "",
                        *, return_txn_id: int | None = None) -> tuple[Transaction, stranger_rules.StrangerResult]:
     """Trừ tiền, cộng tiền và ghi lịch sử trong cùng một giao dịch DB."""
@@ -59,6 +68,9 @@ def create_transaction(db: Session, sender: User, receiver: User, amount: int, n
             raise TransferRejected("Tài khoản đang bị hạn chế chuyển khoản. Vui lòng liên hệ nhân viên hỗ trợ.", flagged=True)
         raise TransferRejected("Số dư không đủ")
     if return_txn_id is not None:
+        if return_is_blocked(db, return_txn_id):
+            db.rollback()
+            raise ReturnLimitExceeded("Nhân viên đã chặn chuyển trả cho giao dịch này.")
         # The debit holds the sender's write lock until the return link is committed.
         check = compare_return(db, sender, return_txn_id, receiver)
         if not check or check["recipient_mismatch"] or amount > check["remaining_amount"]:

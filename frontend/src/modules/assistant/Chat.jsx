@@ -216,7 +216,7 @@ function Conversation({ txnId, onBusy, risk, onRisk }) {
   );
 }
 
-export default function Chat({ txns, selectedTxn, onSelectTxn, risk, onRisk, onCheckReturn }) {
+export default function Chat({ txns, selectedTxn, onSelectTxn, risk, onRisk, onCheckReturn, onProtectedReturn }) {
   const txnId = txns.some((item) => item.id === selectedTxn) ? selectedTxn : txns[0]?.id;
   const [busy, setBusy] = useState(false);
   return (
@@ -224,9 +224,11 @@ export default function Chat({ txns, selectedTxn, onSelectTxn, risk, onRisk, onC
       <div className="card chat-transaction">
         <label htmlFor="chat-transaction">Giao dịch đang kiểm tra</label>
         <select id="chat-transaction" value={txnId} disabled={busy} onChange={(e) => onSelectTxn(Number(e.target.value))}>
-          {txns.map((item) => <option key={item.id} value={item.id}>#{item.id} · {vnd(item.amount)} từ {item.counterparty_name}</option>)}
+          {txns.map((item) => <option key={item.id} value={item.id}>#{item.id} · {vnd(item.amount)} {item.direction === "out" ? "gửi đến" : "nhận từ"} {item.counterparty_name}</option>)}
         </select>
         {onCheckReturn && <button className="secondary" disabled={busy} onClick={() => onCheckReturn(txnId)}>Kiểm tra người nhận tiền trả lại</button>}
+        {onProtectedReturn && <button className="secondary" disabled={busy} onClick={onProtectedReturn}>Thử chuyển trả với Túi mực số</button>}
+        {txns.find(item=>item.id === txnId)?.direction === "out" && <p className="muted">Nếu nghi bị lừa, bạn có thể gửi hồ sơ tra soát ngay. Giao dịch đã thanh toán cần được nhân viên kiểm tra.</p>}
       </div>
       <Conversation key={txnId} txnId={txnId} onBusy={setBusy} risk={risk} onRisk={onRisk} />
     </>

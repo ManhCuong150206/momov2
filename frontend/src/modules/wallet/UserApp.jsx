@@ -217,6 +217,7 @@ function Wallet({ incoming, onOpenChat, onSimulate, demoBusy, returnTxnId, onRet
                   <div className="muted small">#{txn.id} · {txn.counterparty_phone} · {fmtTime(txn.created_at)}</div>
                   {txn.note && <div className="small">“{txn.note}”</div>}
                   {txn.direction === "in" && <button type="button" className="link" disabled={busy} onClick={() => checkReturn(txn.id)}>Đối chiếu hoàn tiền #{txn.id}</button>}
+                  {txn.direction === "out" && <button type="button" className="link" onClick={() => onOpenChat(txn.id)}>Hỏi AI về khoản đã chuyển #{txn.id}</button>}
                 </div>
                 <strong className={txn.direction}>{txn.direction === "in" ? "+" : "−"}{vnd(txn.amount)}</strong>
               </div>
@@ -275,6 +276,10 @@ function Wallet({ incoming, onOpenChat, onSimulate, demoBusy, returnTxnId, onRet
 export default function UserApp({ me, onLogout }) {
   const [tab, setTab] = useState("wallet");
   const [incoming, setIncoming] = useState([]);
+  const [outgoing, setOutgoing] = useState([]);
+  const [dyeOrigin, setDyeOrigin] = useState(null);
+  const [protectedTransfers, setProtectedTransfers] = useState([]);
+  const [reporting, setReporting] = useState(false);
   const [chatTxn, setChatTxn] = useState(null);
   const [pendingAlert, setPendingAlert] = useState(null);
   const [returnTxnId, setReturnTxnId] = useState(null);
@@ -311,6 +316,30 @@ export default function UserApp({ me, onLogout }) {
   }, []);
   useLive(["txn_incoming", "resync"], () => { refresh(); });
   useLive(["reset"], () => window.location.reload());
+  useEffect(() => {
+    if (tab !== "chat") return;
+    const controller = new AbortController();
+    api.get("/wallet/transactions", {signal:controller.signal})
+      .then(rows => setOutgoing(rows.filter(row => row.direction === "out")))
+      .catch(err => {if (!controller.signal.aborted) setError(err.message);});
+    return () => controller.abort();
+  }, [tab]);
+
+  function loadProtectedTransfers() {
+    if (tab === "chat") api.get("/demo/dye/sent").then(setProtectedTransfers).catch(err => setError(err.message));
+  }
+  useEffect(loadProtectedTransfers, [tab]);
+  useLive(["dye_changed", "resync"], loadProtectedTransfers);
+
+  async function reportProtectedTransfer(row) {
+    setReporting(true);
+    setError("");
+    try {
+      await api.post(`/demo/dye/sent/${row.id}/report`, {action:"report", version:row.version});
+      loadProtectedTransfers();
+    } catch (err) { setError(err.message); }
+    finally { setReporting(false); }
+  }
 
   useEffect(() => {
     if (tab === "notes" && notes[0]) setSeenNote(notes[0].id);
@@ -325,6 +354,15 @@ export default function UserApp({ me, onLogout }) {
   function openReturnCheck(id) {
     setReturnTxnId(id);
     setTab("wallet");
+  }
+
+  async function openProtectedReturn(txn) {
+    setError("");
+    try {
+      await api.post("/cases", {txn_id:txn.id});
+      setDyeOrigin(txn);
+      setTab("dye");
+    } catch (err) { setError(err.message); }
   }
 
   async function simulate() {
@@ -356,27 +394,34 @@ export default function UserApp({ me, onLogout }) {
     }
   }
 
-  const selectedTxn = incoming.find((txn) => txn.id === chatTxn) || incoming[0];
+  const chatTransactions = [...incoming, ...outgoing];
+  const selectedTxn = chatTransactions.find((txn) => txn.id === chatTxn) || chatTransactions[0];
   const currentAlert = selectedTxn?.stranger_alert ? selectedTxn : null;
   const title = nav.find((item) => item.id === tab).label;
   const latest = notes[0];
 
   return (
-    <Layout me={me} nav={nav} active={tab} onNavigate={(next) => { setError(""); setTab(next); }} onLogout={onLogout} title={title} notificationCount={unread}>
+    <Layout me={me} nav={nav} active={tab} onNavigate={(next) => { setError(""); setDyeOrigin(null); setTab(next); }} onLogout={onLogout} title={title} notificationCount={unread}>
       {unread > 0 && tab !== "notes" && <button className="notification-strip secondary" onClick={() => setTab("notes")}><Bell size={17} /><span>{latest.title}</span><ArrowRight size={17} /></button>}
       <div className="page-heading">
-        <div><h1>{tab === "wallet" ? `Xin chào, ${me.name}` : title}</h1><p className="muted">{tab === "wallet" ? "Theo dõi giao dịch và kiểm tra những khoản tiền đáng ngờ." : tab === "chat" ? "Phân tích tin nhắn và ảnh chụp liên quan đến giao dịch." : tab === "dye" ? "Thử theo dấu và thu hồi một khoản tiền trong ví khép kín. Số dư và tín hiệu thiết bị ở đây đều là giả lập." : "Cập nhật và phản hồi từ nhân viên hỗ trợ."}</p></div>
+        <div><h1>{tab === "wallet" ? `Xin chào, ${me.name}` : title}</h1><p className="muted">{tab === "wallet" ? "Theo dõi giao dịch và kiểm tra những khoản tiền đáng ngờ." : tab === "chat" ? "Phân tích tin nhắn và ảnh chụp liên quan đến giao dịch." : tab === "dye" ? "Xem trạng thái khoản chuyển mô phỏng của bạn và báo cho nhân viên nếu bạn bị ép chuyển tiền." : "Cập nhật và phản hồi từ nhân viên hỗ trợ."}</p></div>
         {tab === "wallet" && canReset && <button className="secondary reset-button" onClick={resetDemo} disabled={Boolean(busy)}><RotateCcw size={16} /> {busy === "reset" ? "Đang đặt lại…" : "Đặt lại dữ liệu demo"}</button>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {incomingError && <p className="error" role="alert">Chưa cập nhật được giao dịch đến. {incomingError}</p>}
       {pendingAlert && !(tab === "chat" && selectedTxn?.id === pendingAlert) &&
         <p role="status">Có khoản tiền mới từ người lạ. <button className="link" onClick={() => openChat(pendingAlert)}>Xem giao dịch #{pendingAlert}</button></p>}
-      {tab === "dye" && <DyeLab />}
+      {tab === "dye" && <DyeLab key={dyeOrigin?.id ?? "demo"} origin={dyeOrigin} onOpenChat={openChat}/>}
       {tab === "wallet" && <Wallet incoming={incoming} onOpenChat={openChat} onSimulate={simulate} demoBusy={busy} returnTxnId={returnTxnId} onReturnChange={setReturnTxnId} />}
       {tab === "chat" && <>
         {currentAlert && <StrangerAlert txn={currentAlert} onCheckReturn={openReturnCheck} />}
-        {incoming.length ? <Chat txns={incoming} selectedTxn={selectedTxn.id} onSelectTxn={setChatTxn} risk={riskByTxn[selectedTxn.id]} onRisk={(risk) => setRiskByTxn((previous) => ({ ...previous, [selectedTxn.id]: risk }))} onCheckReturn={currentAlert ? null : openReturnCheck} /> : <section className="card"><Empty icon={MessageCircle} title="Chưa có giao dịch để phân tích">Tạo một giao dịch mô phỏng để thử trợ lý.</Empty><div className="center"><button disabled={Boolean(busy)} onClick={simulate}><FlaskConical size={17} /> Mô phỏng kịch bản lừa đảo</button></div></section>}
+        {selectedTxn && protectedTransfers.filter(row => row.txn_id === selectedTxn.id).map(row =>
+          <section className="card" key={row.id}>
+            <p>Khoản chuyển có bảo vệ #{row.id} · {vnd(row.amount)}</p>
+            {row.phase === "active" ? <button disabled={reporting} onClick={()=>reportProtectedTransfer(row)}>Tôi bị ép chuyển tiền · #{row.id}</button>
+              : <p role="status">{{review:"Đang chờ xác minh", recovered:"Đã hoàn tiền", paid:"Đã thanh toán", released:"Đã thanh toán"}[row.phase]}</p>}
+          </section>)}
+        {selectedTxn ? <Chat txns={chatTransactions} selectedTxn={selectedTxn.id} onSelectTxn={setChatTxn} risk={riskByTxn[selectedTxn.id]} onRisk={(risk) => setRiskByTxn((previous) => ({ ...previous, [selectedTxn.id]: risk }))} onCheckReturn={!currentAlert && selectedTxn.direction === "in" ? openReturnCheck : null} onProtectedReturn={currentAlert ? ()=>openProtectedReturn(selectedTxn) : null} /> : <section className="card"><Empty icon={MessageCircle} title="Chưa có giao dịch để phân tích">Tạo một giao dịch mô phỏng để thử trợ lý.</Empty><div className="center"><button disabled={Boolean(busy)} onClick={simulate}><FlaskConical size={17} /> Mô phỏng kịch bản lừa đảo</button></div></section>}
       </>}
       {tab === "notes" && <section className="card">
         {notes.length === 0 && <Empty icon={Bell} title="Chưa có thông báo">Phản hồi của nhân viên sẽ hiển thị tại đây.</Empty>}

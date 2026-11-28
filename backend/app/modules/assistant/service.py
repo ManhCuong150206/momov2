@@ -16,11 +16,12 @@ def chat_evidence(db: Session, user_id: int, txn_id: int) -> list[ChatLog]:
     ).scalars())
 
 
-def build_input(db: Session, txn: Transaction) -> tuple[risk.CaseInput, dict]:
-    f = risk.transaction_features(db, txn)
+def build_input(db: Session, txn: Transaction, user_id: int | None = None) -> tuple[risk.CaseInput, dict]:
+    user_id = txn.receiver_id if user_id is None else user_id
+    f = risk.transaction_features(db, txn, outgoing=txn.sender_id == user_id)
     lookup = risk.lookup_phone(db, f.sender.phone)
     msgs, ocr, labels = [], [], []
-    for log in chat_evidence(db, txn.receiver_id, txn.id):
+    for log in chat_evidence(db, user_id, txn.id):
         if log.content.strip():
             msgs.append(log.content)
         meta = json.loads(log.meta_json or "{}")

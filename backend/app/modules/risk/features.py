@@ -25,8 +25,8 @@ class TxnFeatures:
     txn_freq_24h: float
 
 
-def transaction_features(db: Session, txn: Transaction) -> TxnFeatures:
-    sender = db.get(User, txn.sender_id)
+def transaction_features(db: Session, txn: Transaction, *, outgoing: bool = False) -> TxnFeatures:
+    sender = db.get(User, txn.receiver_id if outgoing else txn.sender_id)
     freq = db.execute(
         select(func.count()).select_from(Transaction).where(
             Transaction.sender_id == sender.id, Transaction.created_at <= txn.created_at,
@@ -34,7 +34,8 @@ def transaction_features(db: Session, txn: Transaction) -> TxnFeatures:
         )
     ).scalar() or 1
     age = (aware(txn.created_at) - aware(sender.created_at)).days
-    return TxnFeatures(sender, json.loads(txn.stranger_conditions or "{}"), txn.amount, age, float(freq))
+    conditions = {} if outgoing else json.loads(txn.stranger_conditions or "{}")
+    return TxnFeatures(sender, conditions, txn.amount, age, float(freq))
 
 
 @events.subscribe(events.TRANSACTION_CREATED)
