@@ -191,7 +191,18 @@ textarea { resize: vertical; }
 .profile-text { display: grid; line-height: 1.35; }
 .profile-text small { color: var(--muted); }
 .logout { position: absolute; right: 0; top: calc(100% + 8px); z-index: 10; white-space: nowrap; box-shadow: 0 8px 24px #15251c20; }
-.workspace { max-width: 1460px; margin: auto; display: grid; gap: 20px; padding: 26px var(--page-gutter) 48px; }
+.workspace {
+  max-width: 1460px;
+  margin: 14px var(--page-gutter) 24px;
+  display: grid;
+  gap: 20px;
+  padding: clamp(16px, 2.2vw, 32px);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--frame-radius);
+  background: linear-gradient(145deg, var(--glass-top), var(--glass) 45%);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(12px);
+}
 .workspace:focus { outline: none; }
 .page-heading { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
 .page-heading p { margin-top: 6px; }
@@ -366,7 +377,7 @@ textarea { resize: vertical; }
 @media (max-width: 767px) {
   .app { display: block; }
   .sidebar { position: fixed; top: auto; inset-inline: 10px; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0; height: auto; padding: 6px; border-radius: 17px; }
-  .staff .sidebar, .sidebar > .brand, .sidebar-foot, .nav-caption, .breadcrumbs, .profile-text { display: none; }
+  .sidebar > .brand, .sidebar-foot, .nav-caption, .breadcrumbs, .profile-text { display: none; }
   .sidebar nav { display: flex; justify-content: center; gap: 5px; }
   .sidebar nav button { position: relative; flex: 1; display: grid; justify-content: center; justify-items: center; gap: 2px; padding: 5px 3px; text-align: center; font-size: 12px; }
   .sidebar .count { position: absolute; top: 2px; left: calc(50% + 8px); padding: 1px 5px; }
@@ -375,8 +386,7 @@ textarea { resize: vertical; }
   .topbar-brand .brand { font-size: 19px; }
   .topbar-brand .brand-mark { width: 34px; height: 34px; }
   .account-tools { gap: 6px; }
-  .workspace { padding: 18px 14px calc(76px + env(safe-area-inset-bottom)); gap: 14px; }
-  .staff .workspace { padding-bottom: 28px; }
+  .workspace { margin: 10px 8px calc(76px + env(safe-area-inset-bottom)); padding: 16px 10px; gap: 14px; }
   .page-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .page-heading p { margin-top: 5px; }
   .overview-grid, .wallet-work, .chat, .case-detail { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -427,7 +437,7 @@ textarea { resize: vertical; }
   *, *::before, *::after { transition: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .sidebar, .topbar, .login-content, .staff-metrics {
+  .sidebar, .topbar, .workspace, .login-content, .staff-metrics {
     background: var(--surface); border-color: var(--line);
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }

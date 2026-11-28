@@ -98,6 +98,18 @@ Bản demo mặc định tắt đặt lại dữ liệu toàn cục. Nếu đang
 
 Phần [đối chiếu tính năng với MoMo, ScamShield Singapore và Stripe](docs/doi-chieu-san-pham.md) có kịch bản thử hoàn tiền nhiều lần và hai hướng phát triển tiếp theo.
 
+### Xem thử Glassy Dashboard
+
+Chạy `npm.cmd run dev:fe` rồi mở [Glassy Dashboard](http://localhost:5173/glassy-dashboard). Mẫu chạy bằng dữ liệu minh họa trong trình duyệt. Ví, Trợ lý AI và cổng nhân viên của ScamShield vẫn mở từ trang chủ.
+
+Component dùng lại nằm ở `frontend/src/components/ui/glassy-dashboard.tsx`. Thư mục `components/ui` tập trung component giao diện dùng chung và hỗ trợ import bằng `@/components/ui/glassy-dashboard`. Các màn hình nghiệp vụ nằm trong `frontend/src/modules`. CSS dùng chung nằm ở `frontend/src/shared/styles.css`, còn CSS của mẫu dùng các lớp riêng có tiền tố `gd-`. Vite đọc TSX trực tiếp, GSAP chạy hiệu ứng và Lucide cung cấp biểu tượng. Ảnh nền đi kèm mẫu được lưu cục bộ, với ghi công trong trang xem thử.
+
+Nếu muốn thiết lập đầy đủ TypeScript, Tailwind và shadcn/ui cho các component sau này, thực hiện trong thư mục `frontend`:
+
+1. Chạy `npm install -D typescript @types/node @types/react@18 @types/react-dom@18`. Tạo `tsconfig.json` để bật `allowJs`, `jsx: "react-jsx"` và ánh xạ `"@/*": ["./src/*"]` trong `compilerOptions.paths`. Giữ alias tương ứng trong Vite.
+2. Chạy `npm install -D tailwindcss @tailwindcss/vite`. Đăng ký `tailwindcss()` cùng plugin React trong Vite và import Tailwind từ stylesheet chính. Kiểm tra lại giao diện vì Tailwind Preflight có thể thay đổi mặc định của CSS toàn trang. [Hướng dẫn Tailwind cho Vite](https://tailwindcss.com/docs/installation/using-vite)
+3. Chạy `npx shadcn@latest init`. Kiểm tra `components.json` trỏ đến stylesheet chính và alias `ui` là `@/components/ui` trước khi thêm component. [Hướng dẫn shadcn/ui cho Vite](https://ui.shadcn.com/docs/installation/vite)
+
 ### Mô phỏng Thanh khoản Nhuộm Mực Số
 
 Đăng nhập `user_demo`, mở **Túi mực số** và chuyển 3 triệu đồng mô phỏng với hai tín hiệu mặc định. Người gửi theo dõi giao dịch của mình và có thể bấm **Tôi bị ép chuyển tiền**. Đăng nhập `friend_demo` ở tab riêng để xem khoản đến cùng trạng thái thanh toán. Ví người nhận trong các lượt mới là `friend_demo`; nếu chính tài khoản này gửi thì người nhận là `user_demo`.
