@@ -35,7 +35,7 @@
   --glass-edge: rgb(255 255 250 / .82);
   --glass-rim: rgb(72 51 36 / .13);
   --glass-shadow: 0 12px 30px rgb(48 42 29 / .12), inset 1px 1px 0 rgb(255 255 255 / .75), inset -1px -1px 0 var(--glass-rim);
-  --scene-wash: linear-gradient(115deg, rgb(224 240 229 / .88), rgb(240 223 202 / .77));
+  --scene-wash: linear-gradient(115deg, rgb(232 244 235 / .91), rgb(242 241 222 / .73));
   --button-shine: linear-gradient(155deg, rgb(255 255 255 / .20), transparent 55%);
   --hero-base: #d9efee;
   --hero-wash: linear-gradient(110deg, #f2fcf5 4%, #cbe7e6 62%, #deddf6 100%);
@@ -93,7 +93,7 @@
   --glass-edge: rgb(243 226 208 / .30);
   --glass-rim: rgb(0 0 0 / .30);
   --glass-shadow: 0 16px 38px rgb(0 0 0 / .26), inset 1px 1px 0 rgb(255 239 219 / .18), inset -1px -1px 0 var(--glass-rim);
-  --scene-wash: linear-gradient(115deg, rgb(20 32 30 / .94), rgb(37 26 21 / .87));
+  --scene-wash: linear-gradient(115deg, rgb(11 25 23 / .80), rgb(12 28 24 / .50));
   --button-shine: linear-gradient(155deg, rgb(255 245 226 / .24), transparent 55%);
   --hero-base: #203034;
   --hero-wash: linear-gradient(113deg, #253e3a 0%, #192a30 60%, #303355 100%);
@@ -114,7 +114,7 @@ body { margin: 0; font-size: 14px; line-height: 1.58; min-height: 100dvh; backgr
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: var(--scene-wash), url("./assets/glassy-studio.jpg") center 60% / cover no-repeat;
+  background: var(--scene-wash), url("./assets/transaction-network.webp") 74% 60% / cover no-repeat;
 }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { line-height: 1.2; }
