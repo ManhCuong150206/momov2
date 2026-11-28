@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Bell, ChevronDown, FlaskConical, LogOut, ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle.jsx";
+import { usePageMotion } from "./usePageMotion.js";
 
 export function Brand() {
   return (
@@ -12,6 +13,7 @@ export function Brand() {
 }
 
 export function Layout({ me, nav, active, onNavigate, onLogout, title, staff, notificationCount, children }) {
+  const workspace = usePageMotion(`${active}:${title}`);
   useEffect(() => { window.scrollTo(0, 0); }, [title]);
 
   return (
@@ -47,7 +49,7 @@ export function Layout({ me, nav, active, onNavigate, onLogout, title, staff, no
             </details>
           </div>
         </header>
-        <main id="main-content" className="workspace" tabIndex={-1}>{children}</main>
+        <main id="main-content" className="workspace" tabIndex={-1} ref={workspace}>{children}</main>
       </div>
     </div>
   );

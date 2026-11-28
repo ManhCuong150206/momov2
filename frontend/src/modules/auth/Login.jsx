@@ -3,6 +3,7 @@ import { ArrowRight, Eye, EyeOff, FlaskConical, ShieldCheck } from "lucide-react
 import { api, session } from "../../shared/api.js";
 import { Brand } from "../../shared/Layout.jsx";
 import { ThemeToggle } from "../../shared/ThemeToggle.jsx";
+import { usePageMotion } from "../../shared/usePageMotion.js";
 
 const demos = [
   ["user_demo", "Người dùng"],
@@ -84,6 +85,7 @@ export default function Login({ onDone }) {
   const [forgot, setForgot] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const page = usePageMotion(forgot, forgot ? ".login-content" : ".login-visual, .login-content");
 
   async function submit(e) {
     e.preventDefault();
@@ -103,7 +105,7 @@ export default function Login({ onDone }) {
   }
 
   return (
-    <main className="login">
+    <main className="login" ref={page}>
       <section className="login-visual shield-art">
         <Brand />
         <div className="login-intro">

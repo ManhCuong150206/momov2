@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api, parseVnd, vnd } from "../../shared/api.js";
 import { useLive } from "../../shared/useLive.js";
+import { usePageMotion } from "../../shared/usePageMotion.js";
 
 const phases = { ready: "Chưa chuyển", paid: "Đã thanh toán", active: "Đang theo dấu",
   review: "Đang chờ xác minh", blocked: "Đã chặn", recovered: "Đã hoàn tiền", released: "Đã thanh quyết toán" };
@@ -73,7 +74,7 @@ function DyeView({caseId, origin, onOpenCase}) {
   return <><p role="status"><strong>{!caseId && active ? "Đã ghi nhận giao dịch" : phases[s.phase]}</strong>{s.score != null && ` · Điểm mô phỏng ${s.score}/100`}</p>
     {error && <p role="alert" className="error">{error}</p>}
     <div className={caseId ? "dye-grid" : ""}>
-      {!caseId && <section className="card"><h2>Giao dịch của bạn</h2><p>Số dư mô phỏng <strong>{vnd(s.balance)}</strong></p>
+      {!caseId && <section className="card dye-sender"><h2>Giao dịch của bạn</h2><p>Số dư mô phỏng <strong>{vnd(s.balance)}</strong></p>
         {ready ? <fieldset disabled={busy}><legend>Thử chuyển tiền</legend>
           <p>{flags.unknown_call && flags.sharing ? "A đang nghe cuộc gọi lạ và chia sẻ màn hình. " : ""}Bấm Chuyển cho B để xem ví xử lý khoản tiền này như thế nào.</p>
           <details><summary>Thay đổi tình huống mẫu</summary>
@@ -127,12 +128,13 @@ function DyeView({caseId, origin, onOpenCase}) {
 
 export function AssignedRadar({onOpenCase}) {
   const [rows, setRows] = useState(null), [id, select] = useState(null), [error, setError] = useState("");
+  const detail = usePageMotion(id);
   async function load() {
     try { setRows(await api.get("/demo/dye/staff")); setError(""); } catch (e) { setError(e.message); }
   }
   useEffect(() => { load(); }, []);
   useLive(["dye_changed", "ready", "resync"], load);
-  if (id) return <><button className="link" onClick={()=>select(null)}>← Hồ sơ được giao</button><h1>Hồ sơ Radar #{id}</h1><DyeView key={id} caseId={id} onOpenCase={onOpenCase}/></>;
+  if (id) return <div className="radar-detail" ref={detail}><button className="link" onClick={()=>select(null)}>← Hồ sơ được giao</button><h1>Hồ sơ Radar #{id}</h1><DyeView key={id} caseId={id} onOpenCase={onOpenCase}/></div>;
   return <section className="card"><h2>Hồ sơ Radar được giao</h2>
     {error && <p role="alert">{error} <button onClick={load}>Thử lại</button></p>}
     {!rows && !error && <p>Đang tải…</p>}
