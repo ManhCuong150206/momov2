@@ -1,0 +1,112 @@
+﻿# Nguồn kiến thức cho LLM (Ollama/Bedrock) của ScamShield: thủ đoạn "chuyển nhầm tiền", cách xử lý đúng, căn cứ pháp lý.
+# Đã kiểm tra robots.txt ngày 27/11/2026. Chạy `python -m ml.knowledge.crawl_watercrawl --check` để kiểm tra lại trước khi crawl.
+#
+# kind:
+#   urls   - scrape từng URL cố định (ít tốn, nội dung chắc chắn liên quan)
+#   crawl  - crawl một site theo include_paths, giới hạn depth/page_limit
+#   search - dùng WaterCrawl Search để tìm bài trên một domain rồi scrape kết quả
+# Mọi nguồn đều là trang công khai. Ghi nguồn (url) vào từng đoạn khi đưa vào prompt.
+
+sources:
+  - id: momo_faq
+    note: Hỏi đáp chính thức của MoMo về lừa đảo, chuyển nhầm, kênh liên hệ thật. Trang render bằng JS nên cần wait_time.
+    kind: urls
+    wait_time: 2500
+    urls:
+      - https://www.momo.vn/hoi-dap/nhan-biet-dau-hieu-lua-dao-nhu-the-nao
+      - https://www.momo.vn/hoi-dap/toi-can-lam-gi-neu-chuyen-nham-den-vi-momo-khong-con-su-dung
+      - https://www.momo.vn/hoi-dap/momo-ho-tro-xu-ly-lua-dao-va-lay-cap-tai-khoan-nhu-the-nao
+      - https://www.momo.vn/hoi-dap/momo-co-nhung-co-che-gi-de-phong-chong-lua-dao-va-lay-cap-tai-khoan
+      - https://www.momo.vn/hoi-dap/toi-muon-bao-cao-hanh-vi-gia-mao-momo
+      - https://www.momo.vn/hoi-dap/su-dung-momo-chuyen-tien-co-an-toan-khong
+      - https://www.momo.vn/an-toan-an-tam
+      # Đã bỏ (crawl thử 27/11): .../toi-chuyen-tien-cho-ban-be-nguoi-than-nhung-chuyen-nham-tai-khoan
+      #   chuyển hướng sang câu hỏi khác; .../an-toan-bao-mat-ctgr8/su-co-khan-cap là trang danh mục, không có nội dung.
+
+  - id: momo_news
+    note: Thông báo cảnh báo thủ đoạn của MoMo (giả mạo công an, mạo danh, link lừa đảo).
+    kind: urls
+    wait_time: 2500
+    urls:
+      - https://www.momo.vn/tin-tuc/thong-bao/momo-nhac-ban-canh-giac-chieu-tro-gia-mao-cong-an-8060
+      - https://www.momo.vn/tin-tuc/thong-bao/momo-va-bo-cong-an-dong-hop-tac-day-lui-lua-dao-8893
+      - https://www.momo.vn/tin-tuc/thong-bao/canh-bao-mao-danh-momo-lua-dao-nhan-thuong-thong-6795
+      - https://www.momo.vn/tin-tuc/thong-bao/canh-giac-truoc-chieu-tro-lua-dao-lien-quan-diem-7901
+      - https://www.momo.vn/blog/tips-phat-hien-duong-link-lua-dao-don-gian-nhung-khong-phai-ai-cung-biet-c198dt1431
+
+  - id: bocongan
+    note: Cảnh báo chính thức của Bộ Công an về thủ đoạn chuyển nhầm, ép trả, tín dụng đen. robots.txt cho phép tất cả.
+    kind: search
+    domain: bocongan.gov.vn
+    queries:
+      - chuyển nhầm tiền vào tài khoản cảnh báo
+      - thủ đoạn chuyển khoản nhầm rồi đòi lại tiền tín dụng đen
+      - cảnh báo giả danh công an yêu cầu chuyển tiền
+    result_limit: 5
+
+  - id: congan_tinh
+    note: Cổng Công an các tỉnh (congan.<tỉnh>.gov.vn) có nhiều bài cảnh báo "chuyển nhầm tiền" kèm hướng xử lý. Tìm không giới hạn site, chỉ nhận kết quả thuộc các domain dưới; robots.txt kiểm tra theo từng trang.
+    kind: search
+    domains: ["congan.*.gov.vn", "bocongan.gov.vn"]
+    queries:
+      - cảnh báo chiêu trò lừa đảo chuyển nhầm tiền hướng xử lý
+      - thủ đoạn chuyển nhầm tiền rồi ép vay tín dụng đen công an khuyến cáo
+    result_limit: 8
+
+  - id: chinhphu_news
+    note: Báo Chính phủ và Nhân Dân đưa tin cảnh báo, hướng dẫn trình báo. robots.txt không chặn.
+    kind: search
+    domain: baochinhphu.vn
+    queries:
+      - nhận tiền chuyển nhầm cần làm gì cảnh báo lừa đảo
+      - ép vay tín dụng đen sau khi chuyển nhầm tiền
+    result_limit: 5
+    must_have: ["chuyển nhầm", "chuyển khoản nhầm", "tín dụng đen"]  # bỏ bài lừa đảo chung chung không liên quan kịch bản
+
+  - id: nhandan_news
+    kind: search
+    domain: nhandan.vn
+    queries:
+      - chuyển nhầm tiền lừa đảo cảnh báo
+    result_limit: 5
+    must_have: ["chuyển nhầm", "chuyển khoản nhầm", "tín dụng đen"]  # bỏ bài lừa đảo chung chung không liên quan kịch bản
+
+  - id: chongluadao
+    note: Dự án cộng đồng Chống Lừa Đảo, có bài hướng dẫn nhận diện. robots.txt cho phép, có sitemap. Máy chủ hay đóng kết nối nên giữ concurrent thấp.
+    kind: crawl
+    url: https://chongluadao.vn
+    max_depth: 2
+    page_limit: 40
+    concurrent_requests: 1
+    include_paths: []
+    exclude_paths: ["/en/*", "/report*", "/api/*"]
+
+  - id: legal
+    note: Căn cứ pháp lý (nghĩa vụ hoàn trả, tội chiếm giữ trái phép, lừa đảo chiếm đoạt). Văn bản quy phạm pháp luật không được bảo hộ quyền tác giả (Luật SHTT Điều 15). Search vbpl.vn trả kết quả kém nên nhận thêm thuvienphapluat.vn.
+    kind: search
+    domains: ["vbpl.vn", "thuvienphapluat.vn"]
+    queries:
+      - Điều 176 Bộ luật Hình sự tội chiếm giữ trái phép tài sản
+      - Điều 579 Bộ luật Dân sự nghĩa vụ hoàn trả tài sản chiếm hữu không có căn cứ
+      - Điều 174 Bộ luật Hình sự tội lừa đảo chiếm đoạt tài sản
+    must_have: ["chiếm giữ trái phép", "hoàn trả", "lừa đảo chiếm đoạt"]
+    result_limit: 4
+
+  - id: bank_warnings
+    note: Khuyến cáo bảo mật của ngân hàng. robots.txt cho phép.
+    kind: search
+    domain: vietcombank.com.vn
+    queries:
+      - cảnh báo lừa đảo chuyển nhầm tiền
+    result_limit: 5
+
+# Không crawl. Giữ ở đây để không ai thêm nhầm.
+excluded:
+  - domain: tinnhiemmang.vn
+    reason: robots.txt chặn rõ các bot AI (ClaudeBot, GPTBot, CCBot, Google-Extended, anthropic-ai...). Chỉ dùng thủ công để tra cứu, không đưa vào kho kiến thức LLM.
+  - domain: vnexpress.net
+    reason: robots.txt chặn user-agent "Scrapy" (WaterCrawl chạy trên Scrapy) cùng nhiều crawler khác. Nội dung báo có bản quyền. Chỉ trích dẫn link thủ công.
+  - domain: vietnam.vn
+    reason: robots.txt chặn Scrapy và các bot AI (GPTBot, ClaudeBot, Google-Extended, CCBot...). Nhiều bài hay về các vụ chuyển nhầm nhưng chỉ nên đọc thủ công.
+  - domain: kenh14.vn, baomoi.com
+    reason: Trang tổng hợp/tag, nhiều quảng cáo, nội dung lặp với báo gốc.

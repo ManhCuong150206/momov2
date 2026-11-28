@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>ScamShield - Hướng dẫn dùng thử</title>
+<style>
+  @page { size: A4; margin: 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 12pt; color: #1d2433; line-height: 1.45; }
+  h1 { margin: 0 0 4px; font-size: 22pt; color: #a50064; }
+  h2 { font-size: 13pt; margin: 16px 0 6px; border-bottom: 2px solid #a50064; padding-bottom: 2px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #bbc; padding: 6px 10px; text-align: left; }
+  th { background: #f3e6ee; }
+  code { background: #eef; padding: 1px 5px; border-radius: 3px; }
+  .url { font-size: 15pt; font-weight: 700; }
+  .note { font-size: 10pt; color: #556; margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>ScamShield</h1>
+<div>Trợ lý chống lừa đảo "chuyển nhầm tiền" cho ví điện tử. Bản demo, toàn bộ dữ liệu là giả.</div>
+
+<h2>Địa chỉ sản phẩm</h2>
+<div class="url">ĐIỀN_URL_CÔNG_KHAI_SAU_KHI_DEPLOY</div>
+<div>Mở địa chỉ trên bằng trình duyệt khi máy chủ demo đang chạy.</div>
+
+<h2>Tài khoản dùng thử</h2>
+<table>
+  <tr><th>Vai trò</th><th>Tên đăng nhập</th><th>Mật khẩu</th></tr>
+  <tr><td>Người dùng ví</td><td><code>user_demo</code></td><td><code>Demo@1234</code></td></tr>
+  <tr><td>Nhân viên</td><td><code>staff_demo_1</code> hoặc <code>staff_demo_2</code></td><td><code>Demo@1234</code></td></tr>
+</table>
+
+<h2>4 bước thử nhanh (dưới 1 phút)</h2>
+<ol>
+  <li><b>Tạo tình huống:</b> đăng nhập <code>user_demo</code>, bấm <b>Mô phỏng kịch bản lừa đảo</b>. Ví nhận 3.000.000đ từ một tài khoản lạ và hiện cảnh báo "người lạ" kèm các dấu hiệu.</li>
+  <li><b>Đối chiếu khoản trả lại:</b> bấm <b>Kiểm tra người nhận tiền trả lại</b>, nhập ví <code>0987000222</code> và số tiền <code>3.000.000</code>, rồi bấm <b>Kiểm tra giao dịch</b>. Ví hiển thị hai tài khoản và cảnh báo khi người nhận khác người gửi.</li>
+  <li><b>Gửi nhân viên:</b> bấm <b>Gửi cho nhân viên kiểm tra</b>. Mở tab khác, đăng nhập <code>staff_demo_1</code>, mở ca có mã vừa hiện trên ví và xem phần <b>Đối chiếu người nhận</b> trong bằng chứng.</li>
+  <li><b>Kết luận:</b> nhân viên bấm <b>Nguy hiểm</b> (người dùng nhận tin nhắn trong mục Thông báo, tài khoản người chuyển bị gắn cờ) hoặc <b>Không nguy hiểm</b> (người dùng thấy "Độ nguy hiểm thấp").</li>
+</ol>
+
+<div class="note">
+  Thử thêm trong <b>Trợ lý AI</b>: dán tin nhắn hoặc đính kèm ảnh mẫu, tích đồng ý và bấm <b>Phân tích</b>.
+  Điểm rủi ro là kết quả tự động từ dữ liệu mô phỏng. Nhân viên là người xác minh ca.
+</div>
+</body>
+</html>

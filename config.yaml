@@ -1,0 +1,45 @@
+app:
+  timezone: Asia/Ho_Chi_Minh
+  token_expire_minutes: 60
+  upload_max_bytes: 5242880
+  upload_allowed_types: [image/png, image/jpeg]
+
+stranger:
+  threshold: 3          # số điều kiện tối thiểu để cảnh báo
+  new_account_days: 30  # tài khoản mới tạo dưới số ngày này
+
+risk:
+  weights:
+    logreg: 0.35
+    linear: 0.25
+    cnn: 0.15
+    anomaly: 0.10
+    phone: 0.15
+  thresholds:
+    low_max: 35
+    high_min: 65
+
+shifts:
+  morning: [6, 14]
+  afternoon: [14, 22]
+  night: [22, 6]
+
+llm:
+  provider: bedrock
+  region: ap-southeast-1
+  model_id: "global.amazon.nova-2-lite-v1:0"
+
+assistant:
+  rate_per_user_per_min: 20   # số tin chat tối đa mỗi tài khoản trong 60 giây (tài khoản dùng thử dùng chung)
+  rate_global_per_min: 60     # tổng cho cả hệ thống (bảo vệ credit Bedrock)
+
+llm_budget:                   # chặn chi phí Bedrock ngoài ý muốn; hết thì chatbot dùng bản mẫu tới 00:00 (giờ VN)
+  max_calls_per_day: 300      # lượt gọi (chat + đọc ảnh) mỗi ngày, toàn hệ thống
+  max_tokens_per_day: 300000  # tổng token vào + ra mỗi ngày
+
+security:
+  login_max_attempts: 5       # sai quá số lần này (cùng tên đăng nhập, cùng IP) thì tạm khóa
+  login_window_minutes: 15    # cửa sổ đếm số lần sai
+  login_lock_minutes: 15      # thời gian khóa
+  login_ip_max_failures: 20   # một IP sai bấy nhiêu lần (mọi tên đăng nhập) cũng bị khóa
+  api_rate_per_ip_per_min: 1200  # nhiều giám khảo có thể dùng chung một IP công cộng

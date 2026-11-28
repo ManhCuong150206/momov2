@@ -1,0 +1,8 @@
+{
+  "name": "scamshield",
+  "private": true,
+  "scripts": {
+    "dev:be": "npm --prefix backend run dev",
+    "dev:fe": "npm --prefix frontend run dev"
+  }
+}

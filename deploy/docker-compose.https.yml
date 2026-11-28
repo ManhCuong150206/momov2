@@ -1,0 +1,31 @@
+# HTTPS tự động (Let's Encrypt) qua Caddy. Dùng kèm file gốc:
+#   DOMAIN=scamshield.example.com docker compose -f docker-compose.yml -f deploy/docker-compose.https.yml up -d
+# Cần: bản ghi DNS A của DOMAIN trỏ về IP công khai của EC2, security group mở 80 và 443.
+services:
+  app:
+    ports: !reset []      # app không mở cổng ra ngoài, chỉ Caddy truy cập qua mạng nội bộ
+    expose:
+      - "8000"
+    environment:
+      # Tin X-Forwarded-For từ Caddy để giới hạn đăng nhập/API theo IP thật của người dùng.
+      # Chỉ đặt khi app KHÔNG mở cổng ra ngoài (ports: !reset), nếu không người gửi có thể giả IP.
+      FORWARDED_ALLOW_IPS: "*"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Đặt biến DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

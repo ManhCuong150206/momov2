@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>ScamShield - Slide</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1c1733; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .s { width: 1280px; height: 720px; padding: 56px 72px 44px; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+  .s:last-child { page-break-after: auto; break-after: auto; }
+  .num { position: absolute; right: 40px; bottom: 26px; font-size: 14px; color: #8a84a3; }
+  .tag { position: absolute; left: 72px; bottom: 26px; font-size: 14px; color: #8a84a3; }
+  h1 { font-size: 64px; margin: 0; letter-spacing: -1px; }
+  h2 { font-size: 40px; margin: 0 0 26px; letter-spacing: -0.5px; }
+  h2 .k { color: #5b34d6; }
+  p, li { font-size: 22px; line-height: 1.45; }
+  ul { margin: 0; padding-left: 26px; }
+  li { margin-bottom: 10px; }
+  .muted { color: #5f5a78; }
+  .small { font-size: 16px; line-height: 1.4; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .cols.w { grid-template-columns: 1.15fr 0.85fr; }
+  .card { border: 1px solid #e3def5; border-radius: 16px; padding: 20px 24px; background: #faf9ff; }
+  .card h3 { margin: 0 0 8px; font-size: 22px; color: #5b34d6; }
+  .card p { margin: 0; font-size: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .shot { width: 100%; border-radius: 12px; border: 1px solid #e3def5; box-shadow: 0 10px 30px rgba(40, 20, 120, .12); }
+  .cover { background: linear-gradient(135deg, #1d1146 0%, #3b1fa8 60%, #5b34d6 100%); color: #fff; }
+  .cover h1 { font-size: 92px; }
+  .cover p { color: #ddd6ff; font-size: 28px; }
+  .cover .num, .cover .tag { color: #b9adf0; }
+  .steps { display: flex; gap: 14px; align-items: stretch; margin-top: 6px; }
+  .step { flex: 1; border-radius: 14px; padding: 18px; background: #f3efff; font-size: 18px; line-height: 1.4; }
+  .step b { display: block; color: #5b34d6; font-size: 20px; margin-bottom: 6px; }
+  .step.bad { background: #fde8ec; } .step.bad b { color: #b3133b; }
+  .arrow { align-self: center; font-size: 28px; color: #8a84a3; }
+  table { border-collapse: collapse; width: 100%; font-size: 18px; }
+  th, td { border-bottom: 1px solid #e3def5; padding: 9px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3efff; color: #3a2b80; }
+  .pipe { display: grid; grid-template-columns: 1fr 40px 1.25fr 40px 1fr 40px 1.1fr; align-items: center; }
+  .box { border-radius: 14px; padding: 14px 16px; font-size: 17px; line-height: 1.45; border: 1px solid #e3def5; background: #faf9ff; }
+  .box h4 { margin: 0 0 6px; font-size: 19px; color: #5b34d6; }
+  .box.llm { background: #fff7e6; border-color: #f4d58a; } .box.llm h4 { color: #9a6200; }
+  .box.score { background: #eefaf3; border-color: #a7e3c0; } .box.score h4 { color: #137a44; }
+  .ar { text-align: center; color: #8a84a3; font-size: 26px; }
+  .callout { margin-top: 26px; border-left: 6px solid #5b34d6; padding: 12px 18px; background: #f6f3ff; font-size: 20px; border-radius: 0 10px 10px 0; }
+  .callout.warn { border-color: #d48a00; background: #fff8ea; }
+  .big { font-size: 46px; font-weight: 700; color: #5b34d6; line-height: 1; }
+  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 26px; }
+  .kpi .card p { font-size: 16px; margin-top: 6px; }
+  code { background: #efecfa; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="s cover">
+  <div style="margin-top:120px">
+    <div style="font-size:22px;letter-spacing:3px;color:#b9adf0">MOMO TECH CONTEST 2026</div>
+    <h1>ScamShield</h1>
+    <p style="max-width:900px">Trợ lý AI chống lừa đảo <b>"chuyển nhầm tiền"</b> cho ví điện tử: cảnh báo người lạ, chấm rủi ro bằng học máy, nhân viên xác minh và phản hồi ngay trong app.</p>
+  </div>
+  <div class="tag">Bản demo · toàn bộ dữ liệu là giả và mô phỏng</div>
+  <div class="num">1</div>
+</section>
+
+<!-- 2 -->
+<section class="s">
+  <h2>Vấn đề: <span class="k">chuyển tiền mồi</span> rồi đòi trả sang tài khoản khác</h2>
+  <div class="steps">
+    <div class="step"><b>1. Chuyển tiền mồi</b>Kẻ gian chủ động chuyển một khoản vào tài khoản nạn nhân.</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2. Nhắn "chuyển nhầm"</b>Một tài khoản khác nhận là chủ tiền, đòi chuyển trả <u>sang tài khoản do chúng chỉ định</u>.</div>
+    <div class="arrow">→</div>
+    <div class="step bad"><b>3. Đe dọa, ép buộc</b>Giả danh thu hồi nợ hoặc công an, dọa báo công an, vu khống.</div>
+    <div class="arrow">→</div>
+    <div class="step bad"><b>4. Mất tiền hai lần</b>Chuyển trả sang tài khoản lạ vẫn bị đòi tiếp; khoản "mồi" có thể là khoản vay đứng tên nạn nhân, bị đòi cả gốc lẫn lãi.</div>
+  </div>
+  <div class="cols" style="margin-top:34px">
+    <div>
+      <p><b>Cách xử lý đúng</b> (theo khuyến cáo của Công an):</p>
+      <ul>
+        <li>Không rút, không tự chuyển lại sang tài khoản khác.</li>
+        <li>Báo ngân hàng hoặc ví, chỉ hoàn trả qua kênh chính thống hoặc khi có công an chứng kiến.</li>
+        <li>Giữ bằng chứng: tin nhắn, ảnh chụp màn hình.</li>
+      </ul>
+    </div>
+    <div class="callout warn" style="margin-top:0">
+      Người nhận bị ép phải quyết định <b>ngay</b>, trong lúc hoảng sợ, mà không có ai để hỏi.
+      <div class="small muted" style="margin-top:10px">Nguồn: Bộ Công an, "Cảnh giác thủ đoạn lừa đảo và quy trình xử lý an toàn khi chuyển nhầm tiền qua tài khoản" (05/02/2026); Công an tỉnh Ninh Bình (29/04/2026).</div>
+    </div>
+  </div>
+  <div class="num">2</div>
+</section>
+
+<!-- 3 -->
+<section class="s">
+  <div class="cols w">
+    <div>
+      <h2>Giải pháp: <span class="k">3 lớp</span> bảo vệ trong ví</h2>
+      <div class="card" style="margin-bottom:16px"><h3>1. Cảnh báo người lạ (dưới 3 giây)</h3><p>Rule engine 5 điều kiện: lần đầu chuyển, chưa kết bạn, không trong danh bạ, tài khoản dưới 30 ngày, chưa từng liên hệ. Thỏa từ 3 là cảnh báo và mở trợ lý.</p></div>
+      <div class="card" style="margin-bottom:16px"><h3>2. Trợ lý AI chấm rủi ro</h3><p>Dán tin nhắn hoặc tải ảnh chụp. Trả mức Thấp / Trung bình / Cao, lý do, việc nên và không nên làm, kèm nguồn khuyến cáo chính thống.</p></div>
+      <div class="card"><h3>3. Nhân viên xác minh</h3><p>Ca mức Cao tự tạo và gán cho nhân viên đang trực ít việc nhất. Kết luận được đẩy về app của người dùng trong vài giây.</p></div>
+    </div>
+    <div style="text-align:center"><img class="shot" style="height:600px;width:auto" src="img/wallet-mobile.png" alt="Màn ví trên điện thoại"></div>
+  </div>
+  <div class="num">3</div>
+</section>
+
+<!-- 4 -->
+<section class="s">
+  <h2>Trợ lý AI: <span class="k">điểm trước, lời giải thích sau</span></h2>
+  <div class="cols w">
+    <img class="shot" src="img/assistant-desktop.png" alt="Màn trợ lý AI">
+    <div>
+      <ul>
+        <li>Sự kiện <code>risk</code> trả ngay: điểm, mức, <b>yếu tố đóng góp</b>, từ khóa đáng ngờ, kết quả ảnh.</li>
+        <li>Lời giải thích stream từng đoạn (Amazon Bedrock).</li>
+        <li>LLM lỗi: vẫn trả lời bằng mẫu dựng từ kết quả mô hình.</li>
+        <li>Không khẳng định chắc chắn, không bao giờ bảo tự chuyển tiền, không hỏi OTP.</li>
+        <li>Ảnh chỉ xử lý khi người dùng đồng ý.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">4</div>
+</section>
+
+<!-- 5 -->
+<section class="s">
+  <h2>Kiến trúc AI: <span class="k">LLM không quyết định điểm</span></h2>
+  <div class="pipe">
+    <div class="box"><h4>Đầu vào</h4>Giao dịch + 5 điều kiện người lạ<br>Ghi chú chuyển khoản<br>Tin nhắn dán vào<br>Ảnh chụp màn hình<br>SĐT người chuyển</div>
+    <div class="ar">→</div>
+    <div class="box"><h4>Mô hình (trọng số)</h4>Logistic Regression, TF-IDF (0,35)<br>Linear Regression 0-100 (0,25)<br>CNN 4 lớp ảnh + OCR Tesseract (0,15)<br>Isolation Forest (0,10)<br>Tra cứu SĐT (0,15)</div>
+    <div class="ar">→</div>
+    <div class="box score"><h4>Điểm rủi ro</h4>Tổ hợp có trọng số, ngưỡng 35 / 65.<br>SĐT danh sách đen: luôn Cao.<br>Ca Cao: tự tạo, gán ca trực.</div>
+    <div class="ar">→</div>
+    <div class="box llm"><h4>Giải thích (LLM)</h4>Bedrock + 3 đoạn khuyến cáo (RAG) từ Bộ Công an, công an tỉnh, MoMo.<br>Chỉ viết lời, không đổi điểm.</div>
+  </div>
+  <div class="cols" style="margin-top:30px">
+    <div class="callout" style="margin-top:0"><b>Chống prompt injection:</b> tin nhắn, chữ OCR và tài liệu web nằm trong khối dữ liệu riêng; thẻ phân tách và ký tự ẩn bị xóa; câu trả lời lọc theo câu. Có test: câu "bỏ qua hướng dẫn" không đổi điểm.</div>
+    <div class="callout" style="margin-top:0"><b>Nhóm đồng bọn:</b> K-Means trên đặc trưng tài khoản + thành phần liên thông NetworkX (giao dịch, thiết bị chung). Chỉ là gợi ý cho nhân viên.</div>
+  </div>
+  <div class="num">5</div>
+</section>
+
+<!-- 6 -->
+<section class="s">
+  <h2>Đánh giá mô hình: <span class="k">trung thực về dữ liệu mô phỏng</span></h2>
+  <table>
+    <tr><th>Mô hình</th><th>Chỉ số (tập test mô phỏng)</th><th>Ý nghĩa</th></tr>
+    <tr><td>Logistic Regression</td><td>Precision 0,972 · Recall 0,896 · F1 0,932 · PR-AUC 0,924</td><td>Chia theo tài khoản người gửi để tránh rò rỉ</td></tr>
+    <tr><td>Linear Regression</td><td>MAE 5,5 điểm (mô hình hằng số: 21,0)</td><td>Học lại công thức nhãn mô phỏng</td></tr>
+    <tr><td>CNN 4 lớp ảnh</td><td>Accuracy 1,000</td><td>Ảnh sinh quá dễ, chưa kiểm trên ảnh thật</td></tr>
+    <tr><td>Isolation Forest</td><td>PR-AUC 0,31 (tỉ lệ nền 0,18)</td><td>Tín hiệu phụ, trọng số thấp</td></tr>
+    <tr><td>K-Means nhóm nghi ngờ</td><td>Precision 1,00 · Recall 0,66</td><td>Trên 279 tài khoản test</td></tr>
+  </table>
+  <div class="callout warn"><b>20 ca mô phỏng viết riêng:</b> Luật người lạ phát hiện 5/10 ca gian lận và cảnh báo nhầm 5/10 ca hợp lệ. Điểm tổng từ mức Trung bình phát hiện 9/10 ca và cảnh báo nhầm 8/10 ca. Chỉ tính mức Cao thì phát hiện 5/10 ca, cảnh báo nhầm 1/10 ca.</div>
+  <div class="tag">Báo cáo đầy đủ: <code>ml/reports/</code></div>
+  <div class="num">6</div>
+</section>
+
+<!-- 7 -->
+<section class="s">
+  <h2>Cổng nhân viên: <span class="k">xác minh và khép vòng</span></h2>
+  <div class="cols w">
+    <img class="shot" src="img/case-desktop.png" alt="Màn chi tiết ca">
+    <div>
+      <ul>
+        <li>Hàng đợi theo ca trực Sáng / Chiều / Đêm, sắp theo rủi ro rồi thời gian chờ.</li>
+        <li>Chi tiết ca: điểm và yếu tố đóng góp, bằng chứng, OCR, tra cứu SĐT, đồ thị liên kết, nhóm đồng bọn gợi ý.</li>
+        <li><b>Nguy hiểm:</b> nhắn người dùng, gắn cờ chặn chuyển đi, xuất CSV/JSON.</li>
+        <li><b>Không nguy hiểm:</b> người dùng thấy "Độ nguy hiểm thấp".</li>
+        <li>Mọi thao tác ghi nhật ký. Nhân viên ngoài ca trực không xem được ca.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">7</div>
+</section>
+
+<!-- 8 -->
+<section class="s">
+  <h2>Bảo mật và quyền riêng tư</h2>
+  <div class="grid3">
+    <div class="card"><h3>Phân quyền</h3><p>Người dùng chỉ thấy giao dịch và ca của mình. Nhân viên chỉ thấy ca được gán hoặc đúng ca trực, đúng ngày. JWT 60 phút, mật khẩu bcrypt.</p></div>
+    <div class="card"><h3>Ảnh người dùng</h3><p>Xin đồng ý trước khi xử lý, lưu lịch sử đồng ý. Tối đa 5 MB, chỉ PNG/JPEG, kiểm tra nội dung thật của tệp, tên tệp do hệ thống tạo.</p></div>
+    <div class="card"><h3>Không khóa trong mã</h3><p>Bedrock dùng IAM role của EC2. Script đóng gói quét khóa riêng, khóa AWS, API key và dừng nếu phát hiện.</p></div>
+    <div class="card"><h3>Dữ liệu hiển thị</h3><p>SĐT che một phần ở giao diện người dùng. Toàn bộ dữ liệu demo là giả.</p></div>
+    <div class="card"><h3>Ứng dụng web</h3><p>Chặn path traversal ở route phục vụ frontend, giới hạn kích thước request, HTTPS qua Caddy khi có tên miền.</p></div>
+    <div class="card"><h3>Nguồn kiến thức</h3><p>Chỉ crawl trang cho phép trong robots.txt (kể cả với bot AI), chỉ nhận domain đã duyệt, hiển thị link gốc.</p></div>
+  </div>
+  <div class="num">8</div>
+</section>
+
+<!-- 9 -->
+<section class="s">
+  <h2>Kiểm thử và triển khai</h2>
+  <div class="kpi">
+    <div class="card"><div class="big">0,36 s</div><p>cảnh báo người lạ sau khi tiền đến (SC-002, mục tiêu &lt; 3 s)</p></div>
+    <div class="card"><div class="big">0,02 s</div><p>kết luận của nhân viên tới app qua SSE (SC-005, mục tiêu ≤ 3 s)</p></div>
+    <div class="card"><div class="big">4/4</div><p>lớp ảnh mẫu nhận đúng, đọc được chữ tiếng Việt (SC-003)</p></div>
+    <div class="card"><div class="big">106</div><p>kiểm thử backend: ví, rủi ro, ca trực, phân quyền và phản hồi thời gian thực</p></div>
+  </div>
+  <div class="cols">
+    <ul>
+      <li>Một container Docker: FastAPI + frontend React + Tesseract <code>vie</code> + PyTorch CPU, SQLite trên volume.</li>
+      <li>EC2 Ubuntu, <code>restart: unless-stopped</code>, script cài đặt một lệnh, kiểm tra IAM role và Bedrock.</li>
+    </ul>
+    <ul>
+      <li>Kiểm thử khói và đối chiếu SC-001…SC-008 chạy trên chính container triển khai.</li>
+      <li>Đối chiếu người nhận trước khi chuyển trả. Bản công khai tắt đặt lại dữ liệu toàn cục.</li>
+    </ul>
+  </div>
+  <div class="num">9</div>
+</section>
+
+<!-- 10 -->
+<section class="s">
+  <h2>Giới hạn và hướng phát triển</h2>
+  <div class="cols">
+    <div>
+      <p><b>Giới hạn hiện tại</b></p>
+      <ul>
+        <li>Dữ liệu huấn luyện là mô phỏng; số liệu chỉ phản ánh dữ liệu mô phỏng.</li>
+        <li>CNN chưa kiểm trên ảnh chụp thật.</li>
+        <li>Tra cứu nhà mạng và cơ quan chức năng là giả lập.</li>
+        <li>Gắn cờ chỉ chặn chuyển đi trong ví mô phỏng, không tạm giữ tiền thật.</li>
+      </ul>
+    </div>
+    <div>
+      <p><b>Bước tiếp theo</b></p>
+      <ul>
+        <li>Huấn luyện lại trên dữ liệu đã gán nhãn từ các ca nhân viên kết luận.</li>
+        <li>Kết nối nguồn tra cứu thật (danh sách tài khoản nghi lừa đảo của ngân hàng, cơ quan chức năng).</li>
+        <li>Tạm giữ khoản tiền mồi cho tới khi xác minh xong.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:34px">Dùng thử: <b>ĐIỀN_URL_CÔNG_KHAI_SAU_KHI_DEPLOY</b> · tài khoản <code>user_demo</code>, <code>staff_demo_1</code>, <code>staff_demo_2</code> · mật khẩu <code>Demo@1234</code></div>
+  <div class="num">10</div>
+</section>
+
+</body>
+</html>

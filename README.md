@@ -96,9 +96,17 @@ Bài E2E tạo giao dịch và hồ sơ. Khi chạy lại, khởi động một 
 
 Bản demo mặc định tắt đặt lại dữ liệu toàn cục. Nếu đang dùng một bản thử riêng có thể xóa toàn bộ dữ liệu, đặt `DEMO_ENABLE_RESET=1` trong môi trường backend rồi khởi động lại. Ở PowerShell, chạy `$env:DEMO_ENABLE_RESET = "1"` trước `npm.cmd run dev:be`. Khi dùng Compose, đặt biến trong `.env` và tạo lại container. Giữ giá trị `0` trên bản công khai.
 
-### Huấn luyện lại mô hình (tùy chọn)
-
 Phần [đối chiếu tính năng với MoMo, ScamShield Singapore và Stripe](docs/doi-chieu-san-pham.md) có kịch bản thử hoàn tiền nhiều lần và hai hướng phát triển tiếp theo.
+
+### Mô phỏng Thanh khoản Nhuộm Mực Số
+
+Trong ví người dùng, mở **Túi mực số**. Giữ hai tín hiệu mặc định (cuộc gọi lạ và chia sẻ màn hình) rồi chuyển 3 triệu đồng từ A sang B. Điểm 65 đưa giao dịch vào vùng theo dấu. B có sẵn 1 triệu đồng nên 75% trong 4 triệu đồng hiển thị được đánh dấu. Chia đều sang năm ví, mỗi ví nhận 800.000 đồng, gồm 600.000 đồng được đánh dấu. Chọn C và thử thanh toán tại cửa hàng. Radar chặn lệnh, ghi lại các nhánh liên quan và trả 3 triệu đồng đang giữ cho A.
+
+Thử một phiên khác và nhấn **Tôi bị ép chuyển tiền**. Hệ thống dừng luân chuyển và giữ tiền chờ xác minh. **Tua 24 giờ** cũng đưa giao dịch đang theo dấu vào trạng thái này. Tại Radar, người trình diễn có thể đóng vai nhân viên xác nhận lừa đảo để hoàn tiền hoặc xác nhận giao dịch hợp lệ để thanh toán cho các ví đang giữ số dư. Với giao dịch chấm dưới 50 điểm, tiền được chuyển bình thường. Trên 85 điểm, hệ thống chặn lệnh trước khi trừ tiền.
+
+Mỗi phiên có một người gửi và một khoản được theo dấu. Các quy tắc được tính trên tín hiệu giả lập, làm tròn số tiền đến đồng. Điểm dùng để minh họa quyết định, chưa được hiệu chuẩn trên dữ liệu thực tế. SQLite lưu trạng thái sau mỗi thao tác. Radar cập nhật qua kênh sự kiện SSE hiện có của ScamShield. Hạn 24 giờ được kiểm tra khi đọc hoặc ghi. Bài trình diễn chỉ áp dụng cho các ví nội bộ mô phỏng. Thu hồi dựa vào tiền còn giữ tại nguồn.
+
+### Huấn luyện lại mô hình (tùy chọn)
 
 ```powershell
 $env:PYTHONPATH="."
@@ -115,6 +123,10 @@ Báo cáo nằm ở `ml/reports/` (`summary.md` là bản tổng hợp).
 Đánh giá cả hệ thống với 20 tình huống viết riêng bằng `python -m ml.eval.evaluate_scamshield` từ thư mục gốc. Script dùng cơ sở dữ liệu tạm và chế độ trả lời mẫu. Có Tesseract cùng gói `vie` thì phép thử đo được cả nhận dạng chữ trong ảnh. Xem [kết quả so sánh luật người lạ với điểm tổng](ml/eval/scamshield_results.md).
 
 ### Cập nhật kho kiến thức cho chatbot (tùy chọn)
+
+Để tìm ý tưởng phát triển sản phẩm, chạy `.venv/Scripts/python.exe -m ml.knowledge.watch` từ thư mục gốc. Xem nguồn, trích đoạn mới và giả thuyết trong `data/research/ideas.json`. Bộ theo dõi so sánh nội dung, dùng bốn nhóm từ khóa và ghi cả những thay đổi cần đọc thủ công. Báo cáo tách riêng khỏi dữ liệu huấn luyện và kho chatbot.
+
+Trên Windows, chạy `.\scripts\schedule_research.ps1` để đăng ký lịch mỗi giờ trong phiên đăng nhập. Mặc định chỉ đọc các bản lưu trong `ml/knowledge/raw`. Khi muốn dùng WaterCrawl trực tuyến, đặt `WATERCRAWL_API_KEY` trong môi trường tài khoản chạy lịch và đăng ký lại với hạn mức, ví dụ `.\scripts\schedule_research.ps1 -Daily 1 -Monthly 10`. Mỗi lượt được cấp cho một trang trong danh sách `PAGES`, luân phiên theo thời điểm tải, sau khi kiểm tra robots.txt. Hạn mức dùng ngày/tháng UTC và được lưu trong `data/research/watch.db`. Giữ file này để bảo toàn bộ đếm. Dừng lịch bằng `Disable-ScheduledTask -TaskName ScamShield-Research`.
 
 `ml/knowledge/corpus.jsonl` đã có sẵn và được đóng vào image. Chỉ cần chạy lại khi muốn cập nhật:
 
