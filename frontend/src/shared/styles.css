@@ -236,6 +236,7 @@ textarea { resize: vertical; }
   backdrop-filter: blur(12px);
 }
 .workspace:focus { outline: none; }
+.page-loading { margin: 24px var(--page-gutter); color: var(--muted); }
 .workspace .card:not(.balance, .staff-metrics) {
   background: var(--glass-card);
   border-color: var(--glass-edge);

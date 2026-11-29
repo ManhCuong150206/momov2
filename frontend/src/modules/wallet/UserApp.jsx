@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, BookUser, ChevronDown, FlaskConical, History, LayoutGrid, MessageCircle, Play, RotateCcw, ShieldAlert, ShieldCheck, Wallet as WalletIcon } from "lucide-react";
 import { api, vnd, fmtTime, parseVnd, COND_VI } from "../../shared/api.js";
 import { Empty, Layout } from "../../shared/Layout.jsx";
 import { useLive } from "../../shared/useLive.js";
 import { useNotifications } from "../notifications/useNotifications.js";
-import Chat from "../assistant/Chat.jsx";
 import ReceiptCheck from "./ReceiptCheck.jsx";
-import DyeLab from "./DyeLab.jsx";
 import ReturnCaseNotice from "../cases/ReturnCaseNotice.jsx";
+
+const Chat = lazy(() => import("../assistant/Chat.jsx"));
+const DyeLab = lazy(() => import("./DyeLab.jsx"));
 
 const nav = [
   { id: "wallet", label: "Tổng quan", icon: LayoutGrid },
@@ -96,8 +97,8 @@ function Wallet({ incoming, onOpenChat, onSimulate, demoBusy, returnTxnId, onRet
     }
   }, []);
 
-  useEffect(() => { load(); }, [load, incoming[0]?.id]);
-  useLive(["wallet_changed", "resync"], () => { load(); });
+  useEffect(() => { load(); }, [load]);
+  useLive(["txn_incoming", "wallet_changed", "resync"], () => { load(); });
 
   useEffect(() => {
     if (review) reviewTitle.current?.focus();
@@ -319,8 +320,8 @@ export default function UserApp({ me, onLogout }) {
   useEffect(() => {
     if (tab !== "chat") return;
     const controller = new AbortController();
-    api.get("/wallet/transactions", {signal:controller.signal})
-      .then(rows => setOutgoing(rows.filter(row => row.direction === "out")))
+    api.get("/wallet/transactions?direction=out", {signal:controller.signal})
+      .then(setOutgoing)
       .catch(err => {if (!controller.signal.aborted) setError(err.message);});
     return () => controller.abort();
   }, [tab]);
@@ -411,6 +412,7 @@ export default function UserApp({ me, onLogout }) {
       {incomingError && <p className="error" role="alert">Chưa cập nhật được giao dịch đến. {incomingError}</p>}
       {pendingAlert && !(tab === "chat" && selectedTxn?.id === pendingAlert) &&
         <p role="status">Có khoản tiền mới từ người lạ. <button className="link" onClick={() => openChat(pendingAlert)}>Xem giao dịch #{pendingAlert}</button></p>}
+      <Suspense fallback={<p role="status">Đang tải nội dung…</p>}>
       {tab === "dye" && <DyeLab key={dyeOrigin?.id ?? "demo"} origin={dyeOrigin} onOpenChat={openChat}/>}
       {tab === "wallet" && <Wallet incoming={incoming} onOpenChat={openChat} onSimulate={simulate} demoBusy={busy} returnTxnId={returnTxnId} onReturnChange={setReturnTxnId} />}
       {tab === "chat" && <>
@@ -423,6 +425,7 @@ export default function UserApp({ me, onLogout }) {
           </section>)}
         {selectedTxn ? <Chat txns={chatTransactions} selectedTxn={selectedTxn.id} onSelectTxn={setChatTxn} risk={riskByTxn[selectedTxn.id]} onRisk={(risk) => setRiskByTxn((previous) => ({ ...previous, [selectedTxn.id]: risk }))} onCheckReturn={!currentAlert && selectedTxn.direction === "in" ? openReturnCheck : null} onProtectedReturn={currentAlert ? ()=>openProtectedReturn(selectedTxn) : null} /> : <section className="card"><Empty icon={MessageCircle} title="Chưa có giao dịch để phân tích">Tạo một giao dịch mô phỏng để thử trợ lý.</Empty><div className="center"><button disabled={Boolean(busy)} onClick={simulate}><FlaskConical size={17} /> Mô phỏng kịch bản lừa đảo</button></div></section>}
       </>}
+      </Suspense>
       {tab === "notes" && <section className="card">
         {notes.length === 0 && <Empty icon={Bell} title="Chưa có thông báo">Phản hồi của nhân viên sẽ hiển thị tại đây.</Empty>}
         {notes.map((note) => <article className={`note ${note.type}`} key={note.id}><span className="tile"><Bell size={18} /></span><div><strong>{note.title}</strong>{note.body && <p>{note.body}</p>}<div className="muted small">{fmtTime(note.created_at)}</div></div></article>)}

@@ -1,8 +1,9 @@
 import json
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.identity import User, require_role
@@ -32,14 +33,12 @@ class ReceiptCheckIn(BaseModel):
     amount: int = Field(strict=True, gt=0, le=1_000_000_000)
 
 
-def _txn_view(t: Transaction, me: User, db: Session) -> dict:
-    other_id = t.receiver_id if t.sender_id == me.id else t.sender_id
-    other = db.get(User, other_id)
+def _txn_view(t: Transaction, me: User, other_name: str, other_phone: str) -> dict:
     return {
         "id": t.id,
         "direction": "out" if t.sender_id == me.id else "in",
-        "counterparty_name": other.name,
-        "counterparty_phone": mask_phone(other.phone),
+        "counterparty_name": other_name,
+        "counterparty_phone": mask_phone(other_phone),
         "amount": t.amount,
         "note": t.note,
         "created_at": aware(t.created_at).isoformat(),
@@ -105,13 +104,16 @@ def transfer(body: TransferIn, user: User = Depends(user_only), db: Session = De
 
 
 @router.get("/wallet/transactions")
-def history(user: User = Depends(user_only), db: Session = Depends(get_db)):
+def history(user: User = Depends(user_only), db: Session = Depends(get_db), direction: Literal["in", "out"] | None = None):
+    other_id = case((Transaction.sender_id == user.id, Transaction.receiver_id), else_=Transaction.sender_id)
+    conditions = {"in": Transaction.receiver_id == user.id, "out": Transaction.sender_id == user.id}
     rows = db.execute(
-        select(Transaction)
-        .where(or_(Transaction.sender_id == user.id, Transaction.receiver_id == user.id))
+        select(Transaction, User.name, User.phone)
+        .join(User, User.id == other_id)
+        .where(conditions[direction] if direction else or_(*conditions.values()))
         .order_by(Transaction.created_at.desc(), Transaction.id.desc())
-    ).scalars()
-    return [_txn_view(t, user, db) for t in rows]
+    )
+    return [_txn_view(txn, user, name, phone) for txn, name, phone in rows]
 
 
 @router.post("/wallet/receipts/check")
@@ -120,7 +122,8 @@ def check_receipt(body: ReceiptCheckIn, user: User = Depends(user_only), db: Ses
     txn = db.scalar(select(Transaction).where(Transaction.id == body.txn_id, Transaction.receiver_id == user.id))
     if txn is None:
         return {"status": "not_found", "transaction": None}
-    view = _txn_view(txn, user, db)
+    sender = db.get(User, txn.sender_id)
+    view = _txn_view(txn, user, sender.name, sender.phone)
     return {"status": "matched" if txn.amount == body.amount else "amount_mismatch",
             "transaction": {k: view[k] for k in ("id", "amount", "counterparty_name", "counterparty_phone", "created_at")}}
 
@@ -129,13 +132,14 @@ def check_receipt(body: ReceiptCheckIn, user: User = Depends(user_only), db: Ses
 def incoming(user: User = Depends(user_only), db: Session = Depends(get_db)):
     threshold = config.get_config()["stranger"]["threshold"]
     rows = db.execute(
-        select(Transaction)
+        select(Transaction, User.name, User.phone)
+        .join(User, User.id == Transaction.sender_id)
         .where(Transaction.receiver_id == user.id)
         .order_by(Transaction.created_at.desc(), Transaction.id.desc())
-    ).scalars()
+    )
     out = []
-    for t in rows:
-        v = _txn_view(t, user, db)
+    for t, name, phone in rows:
+        v = _txn_view(t, user, name, phone)
         v["stranger_score"] = t.stranger_score
         v["stranger_conditions"] = json.loads(t.stranger_conditions or "{}")
         v["stranger_alert"] = t.stranger_score >= threshold

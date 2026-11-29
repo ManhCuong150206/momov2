@@ -132,8 +132,8 @@ export function AssignedRadar({onOpenCase}) {
   async function load() {
     try { setRows(await api.get("/demo/dye/staff")); setError(""); } catch (e) { setError(e.message); }
   }
-  useEffect(() => { load(); }, []);
-  useLive(["dye_changed", "ready", "resync"], load);
+  useEffect(() => { if (!id) load(); }, [id]);
+  useLive(["dye_changed", "ready", "resync"], () => { if (!id) load(); });
   if (id) return <div className="radar-detail" ref={detail}><button className="link" onClick={()=>select(null)}>← Hồ sơ được giao</button><h1>Hồ sơ Radar #{id}</h1><DyeView key={id} caseId={id} onOpenCase={onOpenCase}/></div>;
   return <section className="card"><h2>Hồ sơ Radar được giao</h2>
     {error && <p role="alert">{error} <button onClick={load}>Thử lại</button></p>}
@@ -146,21 +146,25 @@ export function AssignedRadar({onOpenCase}) {
 export default function DyeLab({origin, onOpenChat}) {
   const [receipts, setReceipts] = useState([]), [error, setError] = useState("");
   const [sent, setSent] = useState([]), [reporting, setReporting] = useState(false);
-  async function load() {
-    try {
-      const [received, transfers] = await Promise.all([api.get("/demo/dye/received"), api.get("/demo/dye/sent")]);
-      setReceipts(received);
-      setSent(transfers);
-    } catch(e) { setError(e.message); }
+  async function loadReceipts() {
+    try { setReceipts(await api.get("/demo/dye/received")); }
+    catch (e) { setError(e.message); }
   }
+  async function loadSent() {
+    try { setSent(await api.get("/demo/dye/sent")); }
+    catch (e) { setError(e.message); }
+  }
+  const load = () => Promise.all([loadReceipts(), loadSent()]);
   useEffect(()=>{load();}, []);
-  useLive(["dye_received","dye_changed","ready","resync"],load);
+  useLive(["dye_received"], loadReceipts);
+  useLive(["dye_changed"], loadSent);
+  useLive(["ready", "resync"], load);
   async function report(row) {
     setReporting(true);
     setError("");
     try { await api.post(`/demo/dye/sent/${row.id}/report`, {action:"report",version:row.version}); }
     catch(e) { setError(e.message); }
-    finally { await load(); setReporting(false); }
+    finally { await loadSent(); setReporting(false); }
   }
   const labels = {pending:"Đang chờ thanh toán", settled:"Đã thanh toán", reversed:"Đã hoàn cho người gửi"};
   return <><DyeView origin={origin}/>{error && <p role="alert">{error} <button onClick={()=>{setError(""); load();}}>Thử lại</button></p>}

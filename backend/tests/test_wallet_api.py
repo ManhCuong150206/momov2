@@ -1,4 +1,38 @@
 from tests.conftest import login
+from sqlalchemy import event, select
+
+from app.modules.identity import User
+from app.modules.wallet import Transaction
+from app.modules.wallet.api import history, incoming
+from app.shared.db import engine
+
+
+def test_wallet_reads_counterparties_in_single_query(db):
+    owner = db.scalar(select(User).where(User.username == "user_demo"))
+    for number in range(12):
+        sender = User(username=f"query_{number}", phone=f"09123456{number:02d}",
+                      name=f"Người gửi {number}", role="user", password_hash="unused")
+        db.add(sender)
+        db.flush()
+        db.add(Transaction(sender_id=sender.id, receiver_id=owner.id, amount=1000))
+    db.commit()
+    db.expunge_all()
+    owner = db.scalar(select(User).where(User.username == "user_demo"))
+    queries = []
+
+    def count_selects(conn, cursor, statement, parameters, context, executemany):
+        if statement.lstrip().startswith("SELECT"):
+            queries.append(statement)
+
+    event.listen(engine, "before_cursor_execute", count_selects)
+    try:
+        for read in (history, incoming):
+            queries.clear()
+            rows = read(owner, db)
+            assert len(rows) == 13
+            assert len(queries) == 1
+    finally:
+        event.remove(engine, "before_cursor_execute", count_selects)
 
 
 def test_transfer_uses_amount_and_updates_both_wallets(client):
@@ -23,6 +57,8 @@ def test_transfer_uses_amount_and_updates_both_wallets(client):
         assert (entry["id"], entry["amount"], entry["note"], entry["direction"]) == (
             transfer["id"], 1_250_000, "50000", direction,
         )
+        filtered = client.get("/wallet/transactions", headers=headers, params={"direction":direction}).json()
+        assert filtered[0] == entry and all(row["direction"] == direction for row in filtered)
 
 
 def test_stale_balance_cannot_allow_a_second_debit(client, db):

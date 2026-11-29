@@ -2,6 +2,7 @@
 import asyncio
 import importlib
 import logging
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from app.shared import config, rate_limit
 from app.shared.db import Base, SessionLocal, engine
 
 log = logging.getLogger("app")
+_VERSIONED_ASSET = re.compile(r"/assets/[^/]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+")
 
 # Nạp mọi module theo thứ tự phụ thuộc: đăng ký bảng (Base.metadata) và handler domain event
 MODULES = {name: importlib.import_module(f"app.modules.{name}") for name in ORDER}
@@ -58,7 +60,10 @@ async def api_rate_limit(request: Request, call_next):
         if wait:
             return JSONResponse({"detail": f"Quá nhiều yêu cầu. Vui lòng thử lại sau {int(wait) + 1} giây."},
                                 status_code=429, headers={"Retry-After": str(int(wait) + 1)})
-    return await call_next(request)
+    response = await call_next(request)
+    if response.status_code in (200, 304) and _VERSIONED_ASSET.fullmatch(path):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
 
 
 @app.get("/health")
@@ -76,6 +81,6 @@ if _dist.exists():
         root = _dist.resolve()
         f = (root / path).resolve()
         # Chỉ trả tệp nằm trong dist, chặn kiểu "../../config.yaml"
-        if f.is_file() and f.is_relative_to(root):
+        if f.is_file() and f.is_relative_to(root) and f.name != "index.html":
             return FileResponse(f)
-        return FileResponse(root / "index.html")
+        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})

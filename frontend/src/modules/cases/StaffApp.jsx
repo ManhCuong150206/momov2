@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { api, displayRiskScore, fmtTime, vnd, LEVEL_VI, STATUS_VI, COND_VI, IMG_LABEL_VI } from "../../shared/api.js";
 import { useLive } from "../../shared/useLive.js";
 import { RiskCard } from "../assistant/Chat.jsx";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Inbox, ListFilter, ShieldAlert } from "lucide-react";
 import { Empty, Layout } from "../../shared/Layout.jsx";
-import { AssignedRadar } from "../wallet/DyeLab.jsx";
+const AssignedRadar = lazy(() => import("../wallet/DyeLab.jsx").then(module => ({ default: module.AssignedRadar })));
 
 const SHIFTS = [
   ["", "Tất cả ca"],
@@ -107,7 +107,7 @@ function EvidenceImage({ caseId, ev }) {
   return url ? <img src={url} className="evimg" alt="bằng chứng" /> : <div className="muted">Đang tải ảnh…</div>;
 }
 
-function CaseDetail({ id, onBack, onChanged }) {
+function CaseDetail({ id, onBack }) {
   const [d, setD] = useState(null);
   const [graph, setGraph] = useState(null);
   const [msg, setMsg] = useState("");
@@ -131,7 +131,6 @@ function CaseDetail({ id, onBack, onChanged }) {
     try {
       await api.post(`/staff/cases/${id}/decision`, { decision, message: decision === "dangerous" ? msg : "" });
       await load();
-      onChanged();
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -296,14 +295,14 @@ export default function StaffApp({ me, onLogout }) {
   }, [shift, status]);
 
   useEffect(() => {
+    if (tab !== "cases" || open) return;
     const controller = new AbortController();
-    const refresh = () => load(controller.signal);
-    refresh();
+    load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [load, tab, open]);
 
   // Hàng đợi chỉ tải lại khi server báo có ca mới/đổi trạng thái hoặc khi quay lại tab
-  useLive(["queue_changed", "resync"], () => { load(); });
+  useLive(["queue_changed", "resync"], () => { if (tab === "cases" && !open) load(); });
   useLive(["reset"], () => window.location.reload());
 
   const cases = data?.cases || [];
@@ -316,12 +315,14 @@ export default function StaffApp({ me, onLogout }) {
 
   return (
     <Layout me={me} nav={[{ id: "cases", label: "Hàng đợi ca", icon: Inbox }, {id:"radar",label:"Radar dòng tiền",icon:ShieldAlert}]} active={tab} onNavigate={next => {setTab(next); setOpen(null);}} onLogout={onLogout} title={tab === "radar" ? "Radar dòng tiền" : open ? `Ca #${open}` : "Hàng đợi ca"} staff>
-      {tab === "radar" ? <AssignedRadar onOpenCase={id=>{setOpen(id); setTab("cases");}}/> : <>
+      {tab === "radar" ? <Suspense fallback={<p role="status">Đang tải Radar…</p>}>
+        <AssignedRadar onOpenCase={id=>{setOpen(id); setTab("cases");}}/>
+      </Suspense> : <>
       <div className="page-heading">
         <div><h1>{open ? `Chi tiết ca #${open}` : "Hàng đợi xử lý"}</h1><p className="muted">{open ? "Đối chiếu bằng chứng và kết luận ca." : "Theo dõi giao dịch cần xác minh theo ca trực."}</p></div>
         <span className="shift-pill"><Clock3 size={15} /> Ca trực hiện tại · {currentShift}</span>
       </div>
-      {open ? <CaseDetail key={open} id={open} onBack={() => setOpen(null)} onChanged={load} /> : <>
+      {open ? <CaseDetail key={open} id={open} onBack={() => setOpen(null)} /> : <>
         <div className="card staff-metrics" aria-label="Thống kê trong bộ lọc">
           {stats.map(({ label, value, icon: Icon }) => <div className="metric" key={label}><span className="tile"><Icon size={19} /></span><div><strong>{data ? value : error ? "?" : "…"}</strong><span className="muted small">{label}</span></div></div>)}
         </div>
