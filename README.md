@@ -51,6 +51,7 @@ config.yaml  Dockerfile  docker-compose.yml  .env.example
 Domain event hiện có: `wallet.transaction_created` (risk chấm điểm bất thường) và `identity.user_logged_in` (cases gán ca đang chờ khi nhân viên đăng nhập).
 
 **Không gọi API định kỳ.** Mỗi tab giữ một kết nối SSE (`/events/stream`); server chỉ gửi khi có thao tác (`txn_incoming`, `wallet_changed`, `case_changed`, `queue_changed`, `notification`, `reset`) và 15 giây một dòng ping. Trang chỉ tải dữ liệu khi mở, khi người dùng thao tác hoặc khi nhận sự kiện. Tab ẩn thì đóng kết nối; quay lại thì tải lại một lần. SSE bị chặn thì hỏi thưa 15 giây/lần, chỉ khi tab đang hiện. Đo bằng `python backend/tests/measure_idle_traffic.py`: 0 request trong 45 giây để yên với một tab người dùng và một tab nhân viên. Hub sự kiện nằm trong bộ nhớ, đúng với một tiến trình uvicorn; chạy nhiều tiến trình thì cần Redis pub/sub.
+
 ## Chạy cục bộ
 
 Cần Python 3.11 hoặc 3.12 (PyTorch chưa chắc hỗ trợ 3.14) và Node 20+. Tesseract (gói tiếng Việt) là tùy chọn: thiếu thì OCR trả rỗng và hệ thống vẫn chạy.
@@ -172,17 +173,17 @@ Container tự khởi động lại khi máy reset (`restart: unless-stopped`). 
 
 Một container FastAPI phục vụ API và frontend đã build, dữ liệu SQLite.
 
-| Thành phần | Vai trò |
-|---|---|
-| Rule engine 5 điều kiện | Cảnh báo "người lạ" khi thỏa từ 3 điều kiện (cấu hình được) |
-| Logistic Regression (TF-IDF ký tự + từ, đặc trưng giao dịch) | P(lừa đảo) từ tin nhắn và nội dung chuyển khoản |
-| Linear Regression | Điểm rủi ro liên tục 0-100 |
-| CNN nhỏ (PyTorch, CPU) | Phân loại ảnh: đe dọa/đòi nợ, "chuyển nhầm", biên lai giả, bình thường |
-| Tesseract `vie` (dự phòng: LLM đọc ảnh) | Lấy chữ từ ảnh |
-| Isolation Forest, K-Means, NetworkX | Giao dịch bất thường, cụm và nhóm đồng bọn gợi ý |
-| Tra cứu SĐT | Danh sách đen nội bộ + adapter giả lập nhà mạng (không phải dữ liệu thật) |
-| LLM (Amazon Bedrock) | Chỉ sinh lời giải thích và hội thoại. **Không quyết định điểm** |
-| Kho kiến thức (RAG, TF-IDF n-gram ký tự) | Lấy tối đa 3 đoạn khuyến cáo chính thống liên quan để LLM dẫn nguồn. Chạy sau khi đã có điểm |
+| Thành phần                                                   | Vai trò                                                                                      |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Rule engine 5 điều kiện                                      | Cảnh báo "người lạ" khi thỏa từ 3 điều kiện (cấu hình được)                                  |
+| Logistic Regression (TF-IDF ký tự + từ, đặc trưng giao dịch) | P(lừa đảo) từ tin nhắn và nội dung chuyển khoản                                              |
+| Linear Regression                                            | Điểm rủi ro liên tục 0-100                                                                   |
+| CNN nhỏ (PyTorch, CPU)                                       | Phân loại ảnh: đe dọa/đòi nợ, "chuyển nhầm", biên lai giả, bình thường                       |
+| Tesseract `vie` (dự phòng: LLM đọc ảnh)                      | Lấy chữ từ ảnh                                                                               |
+| Isolation Forest, K-Means, NetworkX                          | Giao dịch bất thường, cụm và nhóm đồng bọn gợi ý                                             |
+| Tra cứu SĐT                                                  | Danh sách đen nội bộ + adapter giả lập nhà mạng (không phải dữ liệu thật)                    |
+| LLM (Amazon Bedrock)                                         | Chỉ sinh lời giải thích và hội thoại. **Không quyết định điểm**                              |
+| Kho kiến thức (RAG, TF-IDF n-gram ký tự)                     | Lấy tối đa 3 đoạn khuyến cáo chính thống liên quan để LLM dẫn nguồn. Chạy sau khi đã có điểm |
 
 Điểm tổng = tổ hợp có trọng số (`config.yaml`) của các thành phần ML và tra cứu SĐT, được tính trước khi gọi LLM. SĐT trong danh sách đen đặt ca ở mức Cao. Nội dung tin nhắn, OCR và tài liệu tham khảo được xem là dữ liệu trong các khối phân tách (`<du_lieu_nguoi_dung>`, `<tai_lieu_tham_khao>`), không phải lệnh; thẻ phân tách và ký tự ẩn bị xóa khỏi dữ liệu. Câu trả lời của LLM bị lọc theo câu: bỏ câu xúi chuyển tiền, quét mã, khẳng định chắc chắn hoặc đòi OTP (câu phủ định như "không nên chuyển lại tiền" được giữ), và bỏ câu chứa số điện thoại hay đường link không có trong dữ liệu đầu vào hoặc kênh chính thức của MoMo. Bedrock có thời gian chờ 5 s kết nối / 20 s đọc, lỗi thì dùng bản mẫu. Mỗi tài khoản tối đa 20 tin/phút, toàn hệ thống 60 tin/phút (`config.yaml`) để bảo vệ credit Bedrock. Có test xác nhận bật/tắt kho kiến thức không làm đổi điểm.
 
@@ -194,7 +195,7 @@ Phân quyền theo vai trò (người dùng chỉ thấy dữ liệu của mình
 
 **Quên mật khẩu:** nhập tên đăng nhập + SĐT đăng ký, mã 6 số gửi qua SMS (**adapter giả lập**, ghi vào nhật ký máy chủ, không gửi thật), hiệu lực 10 phút, sai 5 lần thì hủy mã, chỉ lưu băm HMAC của mã. Phản hồi không cho biết tài khoản có tồn tại hay không. Tài khoản dùng thử dùng chung không đặt lại được (tránh một người đổi mật khẩu làm hỏng demo của người khác). Đặt lại thành công thì mở khóa đăng nhập.
 
-**Chống tốn chi phí:** Bedrock có ngân sách ngày lưu trong DB (`llm_budget`: mặc định 300 lượt và 300.000 token/ngày, giờ Việt Nam; hết thì chatbot dùng bản trả lời mẫu tới 00:00, điểm rủi ro không đổi; nút đặt lại demo không xóa bộ đếm). Nhân viên xem mức dùng tại `GET /staff/llm-usage`. Chatbot 20 tin/phút mỗi tài khoản, 60 tin/phút toàn hệ thống; mô phỏng 10 lần/phút; mọi API 300 yêu cầu/phút mỗi IP. Script WaterCrawl có trần credit mỗi lượt (`--max-pages 40 --max-searches 12`, xem ước tính bằng `--dry-run`). Nên đặt thêm cảnh báo AWS Budgets cho tài khoản AWS.
+**Chống tốn chi phí:** Bedrock có ngân sách ngày lưu trong DB (`llm_budget`: mặc định 300 lượt và 300.000 token/ngày, giờ Việt Nam; hết thì chatbot dùng bản trả lời mẫu tới 00:00, điểm rủi ro không đổi; nút đặt lại demo không xóa bộ đếm). Nhân viên xem mức dùng tại `GET /staff/llm-usage`. Chatbot 20 tin/phút mỗi tài khoản, 60 tin/phút toàn hệ thống; mô phỏng 10 lần/phút; mọi API 1200 yêu cầu/phút mỗi IP (cao vì nhiều giám khảo có thể dùng chung một IP công cộng, chỉnh tại `security.api_rate_per_ip_per_min`). Script WaterCrawl có trần credit mỗi lượt (`--max-pages 40 --max-searches 12`, xem ước tính bằng `--dry-run`). Nên đặt thêm cảnh báo AWS Budgets cho tài khoản AWS.
 
 ## Tài sản, thư viện và công cụ AI
 
@@ -216,5 +217,3 @@ Phân quyền theo vai trò (người dùng chỉ thấy dữ liệu của mình
 - Lịch trực demo: mọi nhân viên trực cả 3 ca để giám khảo luôn thấy ca. Ca vẫn được gán cho người ít việc nhất.
 - Tài khoản demo công khai dùng chung dữ liệu. Khi bật nút "Đặt lại dữ liệu demo" trên bản thử riêng, thao tác sẽ xóa dữ liệu toàn cục.
 - Kho kiến thức nhỏ (122 đoạn từ 26 trang) và chưa có toàn văn điều luật: WaterCrawl không trích được vbpl.vn, thuvienphapluat.vn. Chatbot được dặn không nêu điều luật hay mức phạt không có trong tài liệu. Quốc hội đã thông qua Bộ luật Hình sự sửa đổi có hiệu lực từ 01/3/2027, mức phạt trong các bài trích có thể thay đổi.
-#   m o m o v 2  
- 

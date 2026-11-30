@@ -2,9 +2,14 @@
 
 **Input**: `specs/001-scamshield/spec.md`, `plan.md`
 **Định dạng**: `[ID] [P?] [Story] [Owner] Mô tả (đường dẫn)`
+
 - **[P]**: làm song song được (khác file, không phụ thuộc).
 - **[USn]**: user story trong spec. **A** = AI/dữ liệu/ML, **B** = backend ví, nhân viên, frontend, deploy.
 - Ngày theo PLAN: N0 = 27/11, N1 = 28/11, N2 = 29/11, N3 = 30/11, N4 = 01/12 (đóng băng tối), N5 = 02/12, N6 = 03/12.
+
+> **Đường dẫn trong danh sách là theo bố cục ban đầu.** Mã nguồn đã chuyển sang modular monolith (xem README, mục "Cấu trúc"). Ánh xạ:
+> `backend/app/api/auth.py` → `modules/identity/api.py` · `api/wallet.py`, `services/stranger_rules.py` → `modules/wallet/` · `services/risk_engine.py`, `ocr.py`, `phone_lookup.py`, `graph.py`, `cnn_infer.py` → `modules/risk/` (CNN nằm trong `ml_models.py`) · `api/cases.py`, `api/staff.py`, `services/shift_assign.py`, `services/audit.py` → `modules/cases/` · `api/assistant.py`, `services/llm_client.py` → `modules/assistant/` · `db/seed.py` → `modules/demo/seed.py` · `models/`, `db/` → `models.py` trong từng module và `shared/db.py` · `frontend/src/pages/*.tsx` → `frontend/src/modules/*/*.jsx`.
+> Nhật ký các việc làm sau ngày 28/11 nằm ở [`docs/nhat-ky-thuc-hien.md`](../../docs/nhat-ky-thuc-hien.md).
 
 ## Phase 0: Kiểm tra khả thi (N0, chặn mọi việc khác)
 
@@ -93,23 +98,23 @@
 - [x] T064 [B] [US4] Nhật ký hành động nhân viên (`backend/app/services/audit.py`, bảng `case_actions`).
 - [x] T065 [B] [US3] Thông báo thời gian thực: `GET /events/stream` (SSE) và `GET /events/poll?since=` dự phòng, frontend hiển thị tin nhân viên và "Độ nguy hiểm thấp".
 - [x] T066 [B] [US5] `POST /demo/simulate` và `POST /demo/reset`, hai nút trên UI.
-- [ ] T067 [B] Dockerfile (Python 3.11, Tesseract `vie`, PyTorch CPU), `docker-compose.yml` với `restart: unless-stopped` và volume SQLite, deploy lên EC2. *(Build image thành công 28/11 (2,26 GB), chạy container đạt kiểm thử khói `backend/tests/smoke_container.py`: OCR `vie`, CNN, RAG, luồng nhân viên. Còn deploy EC2.)*
+- [ ] T067 [B] Dockerfile (Python 3.11, Tesseract `vie`, PyTorch CPU), `docker-compose.yml` với `restart: unless-stopped` và volume SQLite, deploy lên EC2. _(Build image thành công 28/11 (2,26 GB), chạy container đạt kiểm thử khói `backend/tests/smoke_container.py`: OCR `vie`, CNN, RAG, luồng nhân viên. Còn deploy EC2.)_
 - [ ] T068 [B] Kiểm tra URL công khai từ mạng khác (4G).
 - [ ] T069 [A+B] **Tối: đóng băng tính năng.**
 
 ## Phase 5: Kiểm thử, tài liệu, video (N5, chỉ sửa lỗi)
 
-- [ ] T070 [A+B] Kiểm thử đầu cuối theo 8 tiêu chí SC-001 đến SC-008. Sửa lỗi. *(28/11 trên container cục bộ: SC-001..SC-007 đạt, xem `docs/ket-qua-kiem-thu.md`. Chạy lại `backend/tests/check_success_criteria.py <URL>` sau deploy; SC-001 cần 1 người thử thật.)*
-- [x] T071 [P] [A+B] Kiểm tra bảo mật: người dùng không đọc được ca người khác, nhân viên không đọc ca ngoài ca trực, giới hạn upload, che SĐT, không có key trong repo (`git grep` tìm `AKIA`, `BEGIN RSA`). *(`backend/tests/test_security.py`. Repo chưa là git nên đã quét bằng `Select-String`: không có khóa.)*
+- [ ] T070 [A+B] Kiểm thử đầu cuối theo 8 tiêu chí SC-001 đến SC-008. Sửa lỗi. _(28/11 trên container cục bộ: SC-001..SC-007 đạt, xem `docs/ket-qua-kiem-thu.md`. Chạy lại `backend/tests/check_success_criteria.py <URL>` sau deploy; SC-001 cần 1 người thử thật.)_
+- [x] T071 [P] [A+B] Kiểm tra bảo mật: người dùng không đọc được ca người khác, nhân viên không đọc ca ngoài ca trực, giới hạn upload, che SĐT, không có key trong repo (`git grep` tìm `AKIA`, `BEGIN RSA`). _(`backend/tests/test_security.py`. Repo chưa là git nên đã quét bằng `Select-String`: không có khóa.)_
 - [x] T072 [P] [A] README: cách chạy, công nghệ, danh sách tài sản, thư viện mở, công cụ AI (Kiro, Bedrock, PaySim, nguồn dữ liệu khác), lưu ý dữ liệu mô phỏng, đường dẫn `ml/reports/`.
-- [ ] T073 [P] [A+B] Video MP4 tối đa 3 phút theo kịch bản trong PLAN (`docs/demo.mp4`). *(Kịch bản: `docs/kich-ban-video.md`.)*
-- [ ] T074 [P] [A+B] Slide PDF tối đa 10 trang theo PLAN (`docs/slide.pdf`). *(Bản nháp 10 trang từ `docs/slide.html`. Cần nhóm duyệt nội dung và điền URL.)*
-- [ ] T075 [P] [B] PDF hướng dẫn 1 trang A4: link, tài khoản dùng thử, 4 bước thử nhanh (`docs/huong-dan.pdf`). *(Đã xuất 1 trang. Còn điền URL: `scripts/build_pdfs.ps1 -Url <URL>`.)*
+- [ ] T073 [P] [A+B] Video MP4 tối đa 3 phút theo kịch bản trong PLAN (`docs/demo.mp4`). _(Kịch bản: `docs/kich-ban-video.md`.)_
+- [ ] T074 [P] [A+B] Slide PDF tối đa 10 trang theo PLAN (`docs/slide.pdf`). _(Bản nháp 10 trang từ `docs/slide.html`. Cần nhóm duyệt nội dung và điền URL.)_
+- [ ] T075 [P] [B] PDF hướng dẫn 1 trang A4: link, tài khoản dùng thử, 4 bước thử nhanh (`docs/huong-dan.pdf`). _(Đã xuất 1 trang. Còn điền URL: `scripts/build_pdfs.ps1 -Url <URL>`.)_
 
 ## Phase 6: Nộp bài (N6)
 
 - [ ] T080 [A+B] Sáng: kiểm tra URL, tài khoản dùng thử, dung lượng đĩa EC2 và credit.
-- [ ] T081 [A+B] Đóng gói `.zip` mã nguồn không chứa `.env`, `.pem`, dữ liệu thô lớn. *(Script `scripts/make_zip.py` có quét khóa. Chạy lại ngay trước khi nộp.)*
+- [ ] T081 [A+B] Đóng gói `.zip` mã nguồn không chứa `.env`, `.pem`, dữ liệu thô lớn. _(Script `scripts/make_zip.py` có quét khóa. Chạy lại ngay trước khi nộp.)_
 - [ ] T082 [A+B] Nộp 4 thành phần trước giờ cuối. Giữ bản dự phòng.
 
 ## Phụ thuộc
@@ -135,6 +140,3 @@
 2. Cuối N2 có một lát cắt tối thiểu: giao dịch đến, cảnh báo, ca được tạo (risk_engine còn stub).
 3. N3 thay stub bằng pipeline thật, kiểm tra từng bước theo checkpoint.
 4. Sau mỗi checkpoint, chạy kịch bản mô phỏng để chắc chắn luồng chính chưa hỏng.
-
-
-
